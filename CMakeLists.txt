@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 project(SpaceSim CXX)
 
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Find the pre-installed Raylib package
@@ -11,6 +11,8 @@ find_package(raylib REQUIRED)
 add_executable(${PROJECT_NAME}
     src/main.cpp
     src/isrc/tween.cpp
+    src/isrc/spacemath.cpp
+    src/isrc/modules/inspector.cpp
 )
 
 # Link Raylib to the executable

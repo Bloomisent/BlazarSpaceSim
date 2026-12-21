@@ -15,13 +15,15 @@
 
 #include "include/spacemath.h"
 #include "include/tween.h"
+#include "include/types.h"
+#include "include/modules/inspector.h"
 
 // ----------------------------------------------------------------------------
 //  Configuration
 // ----------------------------------------------------------------------------
 
-constexpr int   SCREEN_WIDTH  = 1000;
-constexpr int   SCREEN_HEIGHT = 850;
+constexpr int   SCREEN_WIDTH  = 1350;
+constexpr int   SCREEN_HEIGHT = 1050;
 
 constexpr int   GALAXY_COUNT      = 3;
 constexpr int   STARS_PER_GALAXY  = 20;      // incl. the core; raise to 60+ for better tails
@@ -70,124 +72,14 @@ float view_out = 6000.0f;                    // draw distance for small bodies
 Color HORIZON_YELLOW = YELLOW;
 
 // ----------------------------------------------------------------------------
-//  Data types
+//  Data
 // ----------------------------------------------------------------------------
-
-struct Star_System;   // forward declaration
-
-struct Nebula {
-    char    name[16];
-    char    full_name[100];
-    Vector3 pos;
-    Vector3 velocity;
-    Color   color;
-    float   mass;
-    float   size;
-    int     mass_changed;
-    int     age;
-    bool    dead;
-    OrbitElements orbit;
-};
-
-struct NeutronStar {
-    char    name[16];
-    char    full_name[100];
-    Vector3 pos;
-    Vector3 velocity;
-    Color   color;
-    float   mass;
-    float   rotation;
-    float   tilt;
-    float   beamLength;
-    int     segments;
-    float   size;
-    int     mass_changed;
-    int     age;
-    bool    dead;
-};
-
-struct BaseStar {
-    char         name[16];
-    char         full_name[100];
-    Vector3      pos;
-    Vector3      velocity;
-    Color        color;
-    float        size;
-    float        original_mass;
-    float        mass;
-    int          phase;
-    int          mass_changed;
-    float        age;          // float so aging is framerate-independent
-    Star_System* system;
-    bool         inOrbit;
-    bool         dead;
-    bool         black_hole;
-    OrbitElements orbit;
-};
 
 std::vector<BaseStar*>     stars(STAR_LIMIT, nullptr);
 std::vector<NeutronStar*>  nstars(NEUTRONSTAR_LIMIT, nullptr);
 std::vector<Nebula*>     nebulas(STAR_LIMIT, nullptr);
 
 BaseStar* blackhole;
-
-struct Planet {
-    char          name[16];
-    char          full_name[100];
-    Vector3       pos;
-    Vector3       velocity;
-    Color         color;
-    float         size;
-    float         original_mass;
-    float         mass;
-    OrbitElements orbit;
-    int           age;
-    bool          dead;
-};
-
-struct Moon {
-    char          name[16];
-    char          full_name[100];
-    Vector3       pos;
-    Vector3       velocity;
-    Color         color;
-    Planet*       parent;
-    float         size;
-    float         original_mass;
-    float         mass;
-    int           age;
-    OrbitElements orbit;
-    bool          dead;
-};
-
-struct Asteroid {
-    char          name[16];
-    char          full_name[100];
-    Vector3       pos;
-    Vector3       velocity;
-    Color         color;
-    float         size;
-    float         original_mass;
-    float         mass;
-    int           age;
-    bool          dead;
-    OrbitElements orbit;
-};
-
-struct Star_System {
-    BaseStar*              central_star = nullptr;
-    std::vector<Planet*>   planets;
-    std::vector<Moon*>     moons;
-    std::vector<Asteroid*> asteroids;
-    int                    age = 0;
-};
-
-struct SupernovaEffect {
-    Vector3 pos;
-    Vector3 scale;
-    Tween*  tween;
-    bool    active;
-};
 
 // ----------------------------------------------------------------------------
 //  Random helpers
@@ -849,7 +741,7 @@ int main() {
     InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Space Simulator");
     InitTweenService();
 
-    std::vector<Star_System*>  star_systems(STAR_LIMIT, nullptr);
+    std::vector<Star_System*> star_systems(STAR_LIMIT, nullptr);
 
     // Camera
     cam.position   = { 0.0f, view_out, 1.0f };
@@ -858,7 +750,7 @@ int main() {
     cam.fovy       = 60.0f;
     cam.projection = CAMERA_PERSPECTIVE;
 
-    DisableCursor();
+    //DisableCursor();
     SetTargetFPS(60);
 
     // Assets
@@ -1014,17 +906,66 @@ int main() {
 
     bool can_move = true;
 
+    Vector2 mouse = GetMouseDelta();
+    Vector2 cam_rot = { 0.0f, 0.0f };
+
+    // UI
+
+    PlanetInspector::ApplyDarkStyle();
+    PlanetInspector inspector;
+
+    RenderTexture2D previewRT = LoadRenderTexture(360, 250); // off screen renderer
+
+    Camera3D previewCam = { 0 };
+    previewCam.position = { 0.0f, 1.5f, 4.0f };
+    previewCam.target = { 0.0f, 0.0f, 0.0f };
+    previewCam.up = { 0.0f, 1.0f, 0.0f };
+    previewCam.fovy = 45.0f;
+    previewCam.projection = CAMERA_PERSPECTIVE;
+
+    PlanetData* body = (PlanetData*)malloc(1 * sizeof(PlanetData));
+    body->basicProps = {
+        { "Name",                "Earth", "",        false, false },
+        { "Mass",                "81.3",  "moon",    true,  false },
+        { "Radius",              "6371",  "km",      true,  false },
+        { "Density",             "5.51",  "g/cm3",   true,  true  },
+        { "Age",                 "4.50",  "G years", false, false },
+        { "Surface Temperature", "15.3",  "C",       false, false },
+        { "Total Velocity",      "29.3",  "km/s",    false, false }
+    };
+    body->motionProps = {
+        { "Semi-major Axis",     "1.00",  "AU",      false, false },
+        { "Eccentricity",        "0.017", "",        false, false }
+    };
+
+    float preview_body_rotation = 0.0f;
+
     // ========================================================================
     //  Main loop
     // ========================================================================
     while (!WindowShouldClose()) {
         const float frameDt = fminf(GetFrameTime(), 1.0f / 30.0f);
-        const float dt      = frameDt * timeScale;
+        const float dt = frameDt * timeScale;
 
         totalTime += dt;
 
         const int steps = (int)ceilf(dt / 0.016f);
         for (int i = 0; i < steps; i++) UpdateStarsGravity(stars, nstars, dt / steps);
+
+        // --- Previews -------------------------------------------------------
+
+        preview_body_rotation += 20.0f * GetFrameTime();
+
+        // render the 3D planet into the offscreen texture
+        BeginTextureMode(previewRT);
+            ClearBackground(BLACK);
+            BeginMode3D(previewCam);
+                if (auto vis = getVisuals(body->CelestialBody)) {
+                    DrawSphereEx({0.0f, 0.0f, 0.0f}, (int)vis->size % 3, 6, 6, vis->color);
+                }
+                DrawSphereWires({ 0.0f, 0.0f, 0.0f }, 1.41f, 16, 16, DARKBLUE);
+            EndMode3D();
+        EndTextureMode();
 
         // ---- Simulation ----------------------------------------------------
         UpdateTweenService(frameDt);
@@ -1044,7 +985,13 @@ int main() {
         }
 
         if (IsKeyDown(KEY_O)) CAMERA_SPEED += 55;
-        if (IsKeyDown(KEY_L)) CAMERA_SPEED -= 551;
+        if (IsKeyDown(KEY_L)) CAMERA_SPEED -= 55;
+
+        if (IsMouseButtonPressed(MOUSE_RIGHT_BUTTON)) DisableCursor();
+        else if (IsMouseButtonDown(MOUSE_RIGHT_BUTTON)) {
+            cam_rot = mouse;
+        }
+        if (IsMouseButtonReleased(MOUSE_RIGHT_BUTTON)) EnableCursor();
 
         if (IsKeyPressed(KEY_EQUAL)) timeScale = fminf(timeScale * 2.0f, 600.0f);
         if (IsKeyPressed(KEY_MINUS)) timeScale = fmaxf(timeScale * 0.5f, 0.25f);
@@ -1056,8 +1003,8 @@ int main() {
 
         if (CAMERA_SPEED <= 0) CAMERA_SPEED = 1;
 
-        Vector2 mouse = GetMouseDelta();
-        UpdateCameraPro(&cam, { 0 }, { mouse.x * 0.05f, mouse.y * 0.05f, 0.0f }, 0.0f);
+        mouse = GetMouseDelta();
+        UpdateCameraPro(&cam, (Vector3){0.0f, 0.0f, 0.0f}, (Vector3){cam_rot.x * 0.05f, cam_rot.y * 0.05f, 0.0f}, 0.0f);
 
         Matrix  viewMat = GetCameraMatrix(cam);
         Vector3 camForward = { -viewMat.m2, -viewMat.m6, -viewMat.m10 };
@@ -1296,6 +1243,8 @@ int main() {
                 }
             }
 
+            inspector.Draw({ ((float)SCREEN_WIDTH/4)*3, 0, 360, 720 }, *body, &previewRT);
+
             DrawFPS(10, 10);
         EndDrawing();
     }
@@ -1314,8 +1263,11 @@ int main() {
     }
     for (NeutronStar* n : nstars) delete n;
 
+    free(body);
+
     UnloadTexture(starlight);
     UnloadRenderTexture(target);
+    UnloadRenderTexture(previewRT);
     UnloadShader(lensingShader);
     CloseTweenService();
     CloseWindow();

@@ -1,5 +1,4 @@
-#ifndef TWEEN_H
-#define TWEEN_H
+#pragma once
 
 #include <raylib.h>
 #include <raymath.h>
@@ -31,5 +30,3 @@ void PauseTween(Tween* tween);
 void DestroyTween(Tween* tween);
 void UpdateTweenService(float dt);
 void CloseTweenService(void);
-
-#endif // TWEEN_H
