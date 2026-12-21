@@ -1,2 +1,31 @@
 # SpaceSim
-Depends on Raylib, so you must have it pre-installed on your system.
+
+Trying to be the best cross-platform Space Simulator.
+
+# Prerequisites
+
+Raylib, must be pre-installed on your system.
+C++ compiler, such as g++
+
+# Prerequisites::Raylib
+
+On Arch Linux, you get Raylib via the command below:
+`sudo pacman -S raylib`
+
+On Windows, you can get Raylib via the commands below:
+`winget install raysan5.raylib && setx PATH "%PATH%;C:\raylib\w64devkit\bin"`
+
+Otherwise, you can get Raylib from [here](https://www.raylib.com/).
+
+# Build
+
+To build the project, you can use bash/build.sh to build. This script calls cmake and asks it to build the project.
+
+# Controls
+
+Basic controls are WASD and QE.
+O and L increase and decrease the camera speed.
+= and - increase and decrease the speed of time.
+
+Spacebar toggles the celestial body viewer.
+< and > go left and right on celestial body viewer.

@@ -522,7 +522,7 @@ static void EvolveStar(BaseStar* star, Color paleYellow) {
     if (massive) {
         if (star->age >= 100000) {
             if (EnterPhase(star, 6, 0.715f)) {
-                SpawnSupernova(star->pos, star->size * 1.35);
+                SpawnSupernova(star->pos, star->size * 15.35);
                 Blast(star->pos, 90, 3000, nstars, stars, blackhole);
                 star->size       = 15.0f;
                 star->black_hole = true;
@@ -584,7 +584,6 @@ static void UpdateSystemOrbits(Star_System* system, BaseStar* star, BaseStar* bl
 //  Collisions
 // ----------------------------------------------------------------------------
 
-// Merge two colliding stars. The heavier one wins; a black hole always wins.
 static void MergeStars(BaseStar* a, BaseStar* b) {
     BaseStar* winner = (a->mass > b->mass) ? a : b;
     BaseStar* loser  = (a->mass > b->mass) ? b : a;
@@ -655,7 +654,7 @@ static void MergeStars(BaseStar* a, BaseStar* b) {
 
         loser->dead   = true;
         loser->system = nullptr;
-        SpawnSupernova(loser->pos, loser->size * 1.45);
+        SpawnSupernova(loser->pos, loser->size * 15.45);
         Blast(loser->pos, 40, 3000, nstars, stars, blackhole);
 
         // Conserve momentum
@@ -718,7 +717,7 @@ static void MergeStars(BaseStar* a, NeutronStar* b) {
 
         a->system = nullptr;
         a->dead = true;
-        SpawnSupernova(a->pos, a->size * 1.45);
+        SpawnSupernova(a->pos, a->size * 15.45);
         Blast(a->pos, 40, 3000, nstars, stars, blackhole);
 
         // Conserve momentum
@@ -976,11 +975,11 @@ int main() {
     //  Galaxies
     // ------------------------------------------------------------------------
     const float separation = 340000.0f;
-    const float impact     = 6000.0f;                                    // sideways offset
-    const float vEsc       = sqrtf(2.0f * GRAVITY_G * (2 * CORE_MASS) / separation);
-    const float rel        = 0.6f * vEsc;                                // below escape: they fall together
+    const float impact = 6000.0f;                                    // sideways offset
+    const float vEsc = sqrtf(2.0f * GRAVITY_G * (2 * CORE_MASS) / separation);
+    const float rel  = 0.6f * vEsc;                                // below escape: they fall together
 
-    BuildGalaxy(stars, nstars, 0,                 STARS_PER_GALAXY, { -separation / GALAXY_COUNT, 0, -(fmod(rand() + 1.0f, impact)) / GALAXY_COUNT }, {  rel / 3, 0, 0 },  1.0f, "Andromeda");
+    BuildGalaxy(stars, nstars, 0, STARS_PER_GALAXY, { -separation / GALAXY_COUNT, 0, -(fmod(rand() + 1.0f, impact)) / GALAXY_COUNT }, {  rel / 3, 0, 0 },  1.0f, "Andromeda");
     BuildGalaxy(stars, nstars, STARS_PER_GALAXY,  STARS_PER_GALAXY, { separation / GALAXY_COUNT, 0, (fmod(rand() + 1.0f, impact)) / (GALAXY_COUNT-1) }, { -rel / 3, 0, 0 },  1.0f, "Milky Way");
     BuildGalaxy(stars, nstars, STARS_PER_GALAXY*2,  STARS_PER_GALAXY, { (-separation / GALAXY_COUNT) * 2, 0,  (fmod(rand() + 1.0f, impact)) / (GALAXY_COUNT-1) }, { rel / 3, 0, 0 },  1.0f, "Triangulum");
 
@@ -991,15 +990,15 @@ int main() {
     // ------------------------------------------------------------------------
     Shader lensingShader = LoadShader(0, "resources/shaders/glsl330/lensing.fs");
 
-    int lensPosLoc    = GetShaderLocation(lensingShader, "lensScreenPos");
+    int lensPosLoc = GetShaderLocation(lensingShader, "lensScreenPos");
     int lensRadiusLoc = GetShaderLocation(lensingShader, "lensRadius");
-    int behindCamLoc  = GetShaderLocation(lensingShader, "isBehindCamera");
-    int lensCountLoc  = GetShaderLocation(lensingShader, "lensCount");
-    int strengthLoc   = GetShaderLocation(lensingShader, "lensingStrength");
-    int aspectLoc     = GetShaderLocation(lensingShader, "aspectRatio");
+    int behindCamLoc = GetShaderLocation(lensingShader, "isBehindCamera");
+    int lensCountLoc = GetShaderLocation(lensingShader, "lensCount");
+    int strengthLoc = GetShaderLocation(lensingShader, "lensingStrength");
+    int aspectLoc = GetShaderLocation(lensingShader, "aspectRatio");
 
     float lensingStrength = 0.015f;
-    float aspectRatio     = (float)SCREEN_WIDTH / (float)SCREEN_HEIGHT;
+    float aspectRatio = (float)SCREEN_WIDTH / (float)SCREEN_HEIGHT;
     SetShaderValue(lensingShader, strengthLoc, &lensingStrength, SHADER_UNIFORM_FLOAT);
     SetShaderValue(lensingShader, aspectLoc,   &aspectRatio,     SHADER_UNIFORM_FLOAT);
 
@@ -1007,6 +1006,13 @@ int main() {
 
     static float timeScale = 1.0f;
     static float totalTime = 0.0f;
+
+    bool view_stars = false;
+
+    int current_star_index = 1; // 0 is root
+    BaseStar* current_star = stars[current_star_index];
+
+    bool can_move = true;
 
     // ========================================================================
     //  Main loop
@@ -1026,12 +1032,16 @@ int main() {
 
         // ---- Camera input --------------------------------------------------
         const float move = CAMERA_SPEED * frameDt;
-        if (IsKeyDown(KEY_W)) CameraMoveForward(&cam,  move, true);
-        if (IsKeyDown(KEY_S)) CameraMoveForward(&cam, -move, true);
-        if (IsKeyDown(KEY_D)) CameraMoveRight(&cam,    move, true);
-        if (IsKeyDown(KEY_A)) CameraMoveRight(&cam,   -move, true);
-        if (IsKeyDown(KEY_E)) CameraMoveUp(&cam,       move);
-        if (IsKeyDown(KEY_Q)) CameraMoveUp(&cam,      -move);
+
+        if (can_move) {
+            if (IsKeyDown(KEY_W)) CameraMoveForward(&cam, move, true);
+            if (IsKeyDown(KEY_S)) CameraMoveForward(&cam, -move, true);
+            if (IsKeyDown(KEY_D)) CameraMoveRight(&cam, move, true);
+            if (IsKeyDown(KEY_A)) CameraMoveRight(&cam, -move, true);
+
+            if (IsKeyDown(KEY_E)) CameraMoveUp(&cam, move);
+            if (IsKeyDown(KEY_Q)) CameraMoveUp(&cam, -move);
+        }
 
         if (IsKeyDown(KEY_O)) CAMERA_SPEED += 55;
         if (IsKeyDown(KEY_L)) CAMERA_SPEED -= 551;
@@ -1039,19 +1049,30 @@ int main() {
         if (IsKeyPressed(KEY_EQUAL)) timeScale = fminf(timeScale * 2.0f, 600.0f);
         if (IsKeyPressed(KEY_MINUS)) timeScale = fmaxf(timeScale * 0.5f, 0.25f);
 
+        if (IsKeyDown(KEY_SPACE)) {view_stars = !view_stars; can_move = !view_stars;} // toggle view stars
+
+        if (IsKeyPressed(KEY_LEFT)) {if (current_star_index-1>1)current_star_index--; current_star = stars[current_star_index];}
+        if (IsKeyPressed(KEY_RIGHT)) {if (current_star_index+1<stars.size())current_star_index++; current_star = stars[current_star_index];}
+
         if (CAMERA_SPEED <= 0) CAMERA_SPEED = 1;
 
         Vector2 mouse = GetMouseDelta();
         UpdateCameraPro(&cam, { 0 }, { mouse.x * 0.05f, mouse.y * 0.05f, 0.0f }, 0.0f);
 
-        Matrix  viewMat    = GetCameraMatrix(cam);
+        Matrix  viewMat = GetCameraMatrix(cam);
         Vector3 camForward = { -viewMat.m2, -viewMat.m6, -viewMat.m10 };
 
         // ---- Gravitational lens uniforms ----------------------------------
         Vector2 lensScreenPos[MAX_LENSES];
-        float   lensRadius[MAX_LENSES];
-        int     lensBehind[MAX_LENSES];
-        int     lensCount = 0;
+        float lensRadius[MAX_LENSES];
+        int lensBehind[MAX_LENSES];
+        int lensCount = 0;
+
+        if (view_stars) {
+            cam.position = current_star->pos;
+            cam.position.x += (current_star->size/2) * 23.85;
+            cam.position.z += (current_star->size/2) * 23.85;
+        }
 
         for (size_t i = 0; i < stars.size() && lensCount < MAX_LENSES; i++) {
             BaseStar* s = stars[i];
@@ -1072,7 +1093,7 @@ int main() {
         SetShaderValueV(lensingShader, lensPosLoc,    lensScreenPos, SHADER_UNIFORM_VEC2,  lensCount);
         SetShaderValueV(lensingShader, lensRadiusLoc, lensRadius,    SHADER_UNIFORM_FLOAT, lensCount);
         SetShaderValueV(lensingShader, behindCamLoc,  lensBehind,    SHADER_UNIFORM_INT,   lensCount);
-        SetShaderValue (lensingShader, lensCountLoc,  &lensCount,    SHADER_UNIFORM_INT);
+        SetShaderValue(lensingShader, lensCountLoc,  &lensCount,    SHADER_UNIFORM_INT);
 
         // ---- Age, evolve and orbit every system ---------------------------
         for (int i = 0; i < STAR_LIMIT; i++) {

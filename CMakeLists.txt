@@ -9,8 +9,8 @@ find_package(raylib REQUIRED)
 
 # Create the executable from the repository's source files
 add_executable(${PROJECT_NAME}
-    main.cpp
-    tween.cpp
+    src/main.cpp
+    src/isrc/tween.cpp
 )
 
 # Link Raylib to the executable
