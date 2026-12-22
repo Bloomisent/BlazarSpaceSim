@@ -3,6 +3,7 @@
 #include <cstring>
 #include <ctime>
 #include <cmath>
+#include <string>
 #include <vector>
 
 #define RL_CULL_DISTANCE_FAR (100000.0)
@@ -508,15 +509,16 @@ static void MergeStars(BaseStar* a, BaseStar* b) {
             from->asteroids.clear();
         }
 
+        float   total_mass = winner->mass + loser->mass;
+
         loser->dead   = true;
         loser->system = nullptr;
 
         // Conserve momentum
-        float   total_mass = winner->mass + loser->mass;
         Vector3 p1 = Vector3Scale(winner->velocity, winner->mass);
         Vector3 p2 = Vector3Scale(loser->velocity,  loser->mass);
-        winner->velocity = Vector3Scale(Vector3Add(p1, p2), 1.0f / total_mass);
         winner->mass  = total_mass;
+        winner->velocity = Vector3Scale(Vector3Add(p1, p2), 1.0f / winner->mass);
     } else {
         Star_System* from = loser->system;
         Star_System* to   = winner->system;
@@ -544,22 +546,23 @@ static void MergeStars(BaseStar* a, BaseStar* b) {
             from->asteroids.clear();
         }
 
+        float   total_mass = winner->mass + loser->mass;
+
         loser->dead   = true;
         loser->system = nullptr;
         SpawnSupernova(loser->pos, loser->size * 15.45);
         Blast(loser->pos, 40, 3000, nstars, stars, blackhole);
 
         // Conserve momentum
-        float   total_mass = winner->mass + loser->mass;
         Vector3 p1 = Vector3Scale(winner->velocity, winner->mass);
         Vector3 p2 = Vector3Scale(loser->velocity,  loser->mass);
-        winner->velocity = Vector3Scale(Vector3Add(p1, p2), 1.0f / total_mass);
         winner->mass  = total_mass;
+        winner->velocity = Vector3Scale(Vector3Add(p1, p2), 1.0f / total_mass);
+    }
 
-        if (!winner->black_hole) {
-            winner->size = STAR_BASE_SIZE * cbrtf(winner->mass / 100.0f);
-            if (winner->size > 150.0f) winner->size = 150.0f;
-        }
+    if (!winner->black_hole) {
+        winner->size = STAR_BASE_SIZE * cbrtf(winner->mass / 100.0f);
+        if (winner->size > 150.0f) winner->size = 150.0f;
     }
 }
 
@@ -569,34 +572,36 @@ static void MergeStars(NeutronStar* a, NeutronStar* b) {
 
     // Hand the loser's planets, moons and asteroids to the winner's system on new orbits.
     // (Dead objects are moved too, so ownership stays unique and moon->parent never dangles.)
+    float total_mass = winner->mass + loser->mass;
 
     loser->dead = true;
     SpawnSupernova(loser->pos, loser->size * 125.25);
     Blast(loser->pos, 40, 3000, nstars, stars, blackhole);
 
     // Conserve momentum
-    float total_mass = winner->mass + loser->mass;
     Vector3 p1 = Vector3Scale(winner->velocity, winner->mass);
     Vector3 p2 = Vector3Scale(loser->velocity,  loser->mass);
+    winner->mass  = total_mass;
     winner->velocity = Vector3Scale(Vector3Add(p1, p2), 1.0f / total_mass);
-    winner->mass = total_mass;
 }
 
 static void MergeStars(BaseStar* a, NeutronStar* b) {
     if (a->mass > b->mass || a->black_hole) {
         b->dead = true;
+
+        float total_mass = a->mass + b->mass;
+
         SpawnSupernova(b->pos, b->size * 134.25);
         Blast(b->pos, 40, 3000, nstars, stars, blackhole);
 
         // Conserve momentum
-        float total_mass = a->mass + b->mass;
         Vector3 p1 = Vector3Scale(a->velocity, a->mass);
         Vector3 p2 = Vector3Scale(b->velocity, b->mass);
+        a->mass  = total_mass;
         a->velocity = Vector3Scale(Vector3Add(p1, p2), 1.0f / total_mass);
-        a->mass = total_mass;
 
         if (!a->black_hole) {
-            a->size = STAR_BASE_SIZE * cbrtf(a->mass / 100.0f);
+            a->size =  fmaxf(STAR_BASE_SIZE, STAR_BASE_SIZE * cbrtf(a->mass / 100.0f));
             if (a->size > 150.0f) a->size = 150.0f;
         }
     } else {
@@ -607,17 +612,18 @@ static void MergeStars(BaseStar* a, NeutronStar* b) {
             from->asteroids.clear();
         }
 
+        float total_mass = b->mass + a->mass;
+
         a->system = nullptr;
         a->dead = true;
         SpawnSupernova(a->pos, a->size * 15.45);
         Blast(a->pos, 40, 3000, nstars, stars, blackhole);
 
         // Conserve momentum
-        float total_mass = b->mass + a->mass;
         Vector3 p1 = Vector3Scale(b->velocity, b->mass);
         Vector3 p2 = Vector3Scale(a->velocity, a->mass);
+        b->mass  = total_mass;
         b->velocity = Vector3Scale(Vector3Add(p1, p2), 1.0f / total_mass);
-        b->mass = total_mass;
     }
 }
 
@@ -728,6 +734,20 @@ static void BuildGalaxy(std::vector<BaseStar*>& stars, std::vector<NeutronStar*>
         n->pos      = Vector3Add(centre, Vector3Scale(radial, r));
         n->velocity = Vector3Add(drift, Vector3Scale(tangent, vCirc * random_float(0.9f, 1.05f)));
     }
+}
+
+// Utilities
+
+bool IsPointInCameraView(Vector3 point, Camera3D camera) {
+    Vector3 forward = Vector3Normalize(Vector3Subtract(camera.target, camera.position));
+    Vector3 toPoint = Vector3Subtract(point, camera.position);
+
+    if (Vector3DotProduct(forward, toPoint) <= 0.0f) return false;
+
+    Vector2 screenPos = GetWorldToScreen(point, camera);
+
+    return (screenPos.x >= 0 && screenPos.x <= GetScreenWidth() &&
+            screenPos.y >= 0 && screenPos.y <= GetScreenHeight());
 }
 
 // ----------------------------------------------------------------------------
@@ -911,8 +931,8 @@ int main() {
 
     // UI
 
-    PlanetInspector::ApplyDarkStyle();
-    PlanetInspector inspector;
+    BodyInspector::ApplyDarkStyle();
+    BodyInspector inspector;
 
     RenderTexture2D previewRT = LoadRenderTexture(360, 250); // off screen renderer
 
@@ -923,19 +943,18 @@ int main() {
     previewCam.fovy = 45.0f;
     previewCam.projection = CAMERA_PERSPECTIVE;
 
-    PlanetData* body = (PlanetData*)malloc(1 * sizeof(PlanetData));
+    BodyData* body = new BodyData();
     body->basicProps = {
-        { "Name",                "Earth", "",        false, false },
-        { "Mass",                "81.3",  "moon",    true,  false },
-        { "Radius",              "6371",  "km",      true,  false },
-        { "Density",             "5.51",  "g/cm3",   true,  true  },
-        { "Age",                 "4.50",  "G years", false, false },
-        { "Surface Temperature", "15.3",  "C",       false, false },
-        { "Total Velocity",      "29.3",  "km/s",    false, false }
+        { "Name",           body->name.c_str(),       "",    true,  true }, // locked feature, change in the future
+        { "Mass",            body->mass.c_str(),  "moon",    true,  true }, // locked feature, change in the future
+        { "Radius",        body->radius.c_str(),  "km",      true,  true }, // locked feature, change in the future
+//      { "Density",             "5.51",  "g/cm3",   true,  true }, // (not gonna implement for now) locked feature, change in the future
+        { "Age",              body->age.c_str(),  "G years", true,  true }, // locked feature, change in the future
+        { "Total Velocity", body->velocity.c_str(),  "km/s", true,  true } // locked feature, change in the future
     };
     body->motionProps = {
-        { "Semi-major Axis",     "1.00",  "AU",      false, false },
-        { "Eccentricity",        "0.017", "",        false, false }
+        { "Semi-major Axis",     "1.00",  "AU",      true,  true }, // locked feature, change in the future
+        { "Eccentricity",        "0.017", "",        true,  true } // locked feature, change in the future
     };
 
     float preview_body_rotation = 0.0f;
@@ -961,9 +980,10 @@ int main() {
             ClearBackground(BLACK);
             BeginMode3D(previewCam);
                 if (auto vis = getVisuals(body->CelestialBody)) {
-                    DrawSphereEx({0.0f, 0.0f, 0.0f}, (int)vis->size % 3, 6, 6, vis->color);
+                    DrawSphereEx({0.0f, 0.0f, 0.0f}, (int)(vis->size / 3) % 25, 6, 6, vis->color);
+                } else {
+                    DrawSphereWires({ 0.0f, 0.0f, 0.0f }, 1.41f, 16, 16, DARKBLUE);
                 }
-                DrawSphereWires({ 0.0f, 0.0f, 0.0f }, 1.41f, 16, 16, DARKBLUE);
             EndMode3D();
         EndTextureMode();
 
@@ -988,18 +1008,49 @@ int main() {
         if (IsKeyDown(KEY_L)) CAMERA_SPEED -= 55;
 
         if (IsMouseButtonPressed(MOUSE_RIGHT_BUTTON)) DisableCursor();
-        else if (IsMouseButtonDown(MOUSE_RIGHT_BUTTON)) {
-            cam_rot = mouse;
-        }
-        if (IsMouseButtonReleased(MOUSE_RIGHT_BUTTON)) EnableCursor();
+
+        if (IsMouseButtonDown(MOUSE_RIGHT_BUTTON)) cam_rot = mouse;
+        else cam_rot = {0.0f, 0.0f};
+
+        if (IsMouseButtonReleased(MOUSE_RIGHT_BUTTON)) {EnableCursor();}
 
         if (IsKeyPressed(KEY_EQUAL)) timeScale = fminf(timeScale * 2.0f, 600.0f);
         if (IsKeyPressed(KEY_MINUS)) timeScale = fmaxf(timeScale * 0.5f, 0.25f);
 
         if (IsKeyDown(KEY_SPACE)) {view_stars = !view_stars; can_move = !view_stars;} // toggle view stars
 
-        if (IsKeyPressed(KEY_LEFT)) {if (current_star_index-1>1)current_star_index--; current_star = stars[current_star_index];}
-        if (IsKeyPressed(KEY_RIGHT)) {if (current_star_index+1<stars.size())current_star_index++; current_star = stars[current_star_index];}
+        if (IsKeyPressed(KEY_LEFT)) {
+            if (current_star_index-1>1){
+                current_star_index--;
+                current_star = stars[current_star_index];
+
+                body->name = std::string(current_star->name);
+                body->mass = std::to_string(current_star->mass);
+                body->radius = std::to_string(current_star->size/2);
+                body->age = std::to_string(current_star->age);
+
+                Vector3 vel = current_star->velocity;
+                std::string vel_str = "{ " + std::to_string(vel.x) + ", " + std::to_string(vel.y) + ", " + std::to_string(vel.z) + " }";
+                body->velocity = vel_str;
+            }
+        }
+        if (IsKeyPressed(KEY_RIGHT)) {
+            if (current_star_index+1<stars.size()) {
+                current_star_index++;
+                current_star = stars[current_star_index];
+
+                body->name = std::string(current_star->name);
+                body->mass = std::to_string(current_star->mass);
+                body->radius = std::to_string(current_star->size/2);
+                body->age = std::to_string(current_star->age);
+
+                Vector3 vel = current_star->velocity;
+                std::string vel_str = "{ " + std::to_string(vel.x) + ", " + std::to_string(vel.y) + ", " + std::to_string(vel.z) + " }";
+                body->velocity = vel_str;
+            }
+        }
+
+        if (IsKeyPressed(KEY_X)) inspector.SetOpen(!inspector.IsOpen());
 
         if (CAMERA_SPEED <= 0) CAMERA_SPEED = 1;
 
@@ -1220,6 +1271,10 @@ int main() {
 
                 if (!star->dead) {
                     DrawLabel(star->full_name, star->pos, cam, camForward, LABEL_MAX_DEPTH * 8.5, star->black_hole);
+                    if (Vector3Distance(star->pos, cam.position) && IsPointInCameraView(star->pos, cam)) {
+                        Vector2 screenPos = GetWorldToScreen(star->pos, cam);
+                        DrawCircleV(screenPos, star->size / 50, star->color);
+                    }
                 }
                 for (Planet* planet : system->planets) {
                     if (!planet->dead) {
@@ -1263,7 +1318,7 @@ int main() {
     }
     for (NeutronStar* n : nstars) delete n;
 
-    free(body);
+    delete body;
 
     UnloadTexture(starlight);
     UnloadRenderTexture(target);

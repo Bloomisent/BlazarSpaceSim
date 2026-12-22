@@ -31,6 +31,8 @@ O and L increase and decrease the camera speed.
 = and - increase and decrease the speed of time.
 
 Spacebar toggles the celestial body viewer.
-< and > go left and right on celestial body viewer.
+< and > go left and right on Celestial Body Viewer.
+
+X toggles the Celestial Body Inspector.
 
 Esc to exit the game.

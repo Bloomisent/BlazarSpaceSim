@@ -5,9 +5,9 @@
 #define RAYGUI_IMPLEMENTATION
 #include "../../include/raygui.h"
 
-PlanetInspector::PlanetInspector() = default;
+BodyInspector::BodyInspector() = default;
 
-void PlanetInspector::ApplyDarkStyle() {
+void BodyInspector::ApplyDarkStyle() {
     GuiSetStyle(DEFAULT, BACKGROUND_COLOR, 0x161616FF);
     GuiSetStyle(DEFAULT, LINE_COLOR, 0x2A2A2AFF);
     GuiSetStyle(DEFAULT, TEXT_SIZE, 14);
@@ -36,7 +36,7 @@ void PlanetInspector::ApplyDarkStyle() {
     GuiSetStyle(BUTTON, TEXT_COLOR_FOCUSED, 0xFFFFFFFF);
 }
 
-void PlanetInspector::Draw(Rectangle bounds, PlanetData& data, const RenderTexture2D* previewTarget) {
+void BodyInspector::Draw(Rectangle bounds, BodyData& data, const RenderTexture2D* previewTarget) {
     if (!isOpen) return;
 
     DrawRectangleRec(bounds, GetColor(0x161616FF));
@@ -114,7 +114,7 @@ void PlanetInspector::Draw(Rectangle bounds, PlanetData& data, const RenderTextu
     GuiButton({ bounds.x + bounds.width - 40, footerY + 6, 32, 32 }, "#12#");
 }
 
-void PlanetInspector::DrawPropertyList(Rectangle listBounds, std::vector<PropertyRow>& rows) {
+void BodyInspector::DrawPropertyList(Rectangle listBounds, std::vector<PropertyRow>& rows) {
     Rectangle contentBounds = { 0, 0, listBounds.width - 12, rows.size() * 44.0f + 16 };
     GuiScrollPanel(listBounds, nullptr, contentBounds, &scrollOffset, &scrollView);
 
