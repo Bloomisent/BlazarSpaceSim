@@ -758,7 +758,11 @@ int main() {
     HORIZON_YELLOW.a = 185;
     srand((unsigned int)time(nullptr));
 
+    SetConfigFlags(FLAG_WINDOW_ALWAYS_RUN | FLAG_VSYNC_HINT);
     InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Space Simulator");
+    ClearWindowState(FLAG_WINDOW_HIDDEN | FLAG_WINDOW_MINIMIZED);
+	SetWindowPosition(100, 50);
+	SetWindowFocused();
     InitTweenService();
 
     std::vector<Star_System*> star_systems(STAR_LIMIT, nullptr);
