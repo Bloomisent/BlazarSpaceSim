@@ -19,8 +19,8 @@ Otherwise, you can get Raylib from [here](https://www.raylib.com/).
 
 # Build
 
-To build the project, you can use bash/build.sh to build. This script calls cmake and asks it to build the project.
-You can also use bash/br.sh to build and run the game.
+To build the project, you can use bash/(INSERT OS)/build.sh to build. This script calls cmake and asks it to build the project.
+You can also use bash/(INSERT OS)/br.sh to build and run the game.
 
 **NOTE:** You must run the scripts from the root of the project directory for them to work.
 
