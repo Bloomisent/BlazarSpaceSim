@@ -1,1 +1,1 @@
-./bash/build.sh && ./bash/run.sh
+./bash/linux/build.sh && ./bash/linux/run.sh

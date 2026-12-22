@@ -1,1 +1,2 @@
-./build/SpaceSim
+@echo off
+.\build\SpaceSim.exe
