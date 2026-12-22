@@ -24,6 +24,8 @@ You can also use bash/br.sh to build and run the game.
 
 **NOTE:** You must run the scripts from the root of the project directory for them to work.
 
+For **Windows** users, you can compile using CMakeLists-win.txt, just make sure to rename it to CMakeLists.txt beforehand.
+
 # Controls
 
 Basic controls are WASD and QE.
