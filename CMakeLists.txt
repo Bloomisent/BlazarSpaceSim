@@ -13,6 +13,7 @@ add_executable(${PROJECT_NAME}
     src/isrc/tween.cpp
     src/isrc/spacemath.cpp
     src/isrc/modules/inspector.cpp
+    src/isrc/modules/spawn.cpp
 )
 
 # Link Raylib to the executable
