@@ -2,6 +2,7 @@
 
 #include <raylib.h>
 #include <vector>
+#include <cstdio>
 #include "spacemath.h"
 #include "tween.h"
 
@@ -114,3 +115,16 @@ struct SupernovaEffect {
     Tween*  tween;
     bool    active;
 };
+
+template <typename T>
+void InitNames(T* object, const char* name, const char* suffix) {
+    snprintf(object->name,      sizeof(object->name),      "%s", name);
+    snprintf(object->full_name, sizeof(object->full_name), "%s%s", name, suffix);
+}
+
+Nebula* Nebula_Create(const char* name, Vector3 pos, Color color, Vector3 velocity, float size, float mass, int age);
+NeutronStar* NeutronStar_Create(const char* name, Vector3 pos, Color color, Vector3 velocity, float size, float mass, int age);
+BaseStar* BaseStar_Create(const char* name, Vector3 pos, Color color, Vector3 velocity, float size, float mass, Star_System* star_system, int age);
+Planet* Planet_Create(const char* name, Vector3 pos, Color color, Vector3 velocity, float size, float mass, int age);
+Moon* Moon_Create(const char* name, Vector3 pos, Color color, Vector3 velocity, float size, float mass, Planet* parent, int age);
+Asteroid* Asteroid_Create(const char* name, Vector3 pos, Color color, Vector3 velocity, float size, float mass, int age);

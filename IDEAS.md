@@ -1,0 +1,4 @@
+TODO:
+  ARROW THAT INDICATES TO THE NEAREST STAR (does not dissappear when off camera)
+  MAKE NEBULAS DECAY
+FUTURE:

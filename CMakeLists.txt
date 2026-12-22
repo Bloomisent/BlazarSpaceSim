@@ -10,8 +10,11 @@ find_package(raylib REQUIRED)
 # Create the executable from the repository's source files
 add_executable(${PROJECT_NAME}
     src/main.cpp
+    src/isrc/config.cpp
+    src/isrc/types.cpp
     src/isrc/tween.cpp
     src/isrc/spacemath.cpp
+    src/isrc/core/utilities.cpp
     src/isrc/modules/inspector.cpp
     src/isrc/modules/spawn.cpp
 )
