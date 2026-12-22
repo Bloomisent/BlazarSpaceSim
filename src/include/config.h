@@ -48,4 +48,5 @@ constexpr float LABEL_MAX_DEPTH = 3000.0f;   // labels disappear outside of this
 
 extern float CAMERA_SPEED;
 extern float view_out;
+extern float start_y;
 extern Color HORIZON_YELLOW;

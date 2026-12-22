@@ -351,7 +351,7 @@ void MergeStars(BaseStar* a, BaseStar* b) {
             from->asteroids.clear();
         }
 
-        float   total_mass = winner->mass + loser->mass;
+        float total_mass = winner->mass + loser->mass;
 
         loser->dead   = true;
         loser->system = nullptr;

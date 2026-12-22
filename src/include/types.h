@@ -2,9 +2,44 @@
 
 #include <raylib.h>
 #include <vector>
+#include <variant>
+#include <unordered_map>
 #include <cstdio>
+
+#include "config.h"
 #include "spacemath.h"
 #include "tween.h"
+
+extern float view_out;
+extern float start_y;
+
+struct BaseStar;
+struct NeutronStar;
+struct Nebula;
+
+const int CHUNK_SIZE = 6050;
+
+struct ChunkCoord {
+    int32_t x, y, z;
+
+    bool operator==(const ChunkCoord& other) const {
+        return x == other.x && y == other.y && z == other.z;
+    }
+};
+
+struct ChunkCoordHash {
+    size_t operator()(const ChunkCoord& c) const {
+        size_t h1 = std::hash<int32_t>{}(c.x);
+        size_t h2 = std::hash<int32_t>{}(c.y);
+        size_t h3 = std::hash<int32_t>{}(c.z);
+        return h1 ^ (h2 * 2654435761U) ^ (h3 * 2246822519U);
+    }
+};
+
+using SpatialBody = std::variant<BaseStar*, NeutronStar*, Nebula*>;
+struct Chunk {
+    std::vector<SpatialBody> bodies;
+};
 
 struct Star_System;   // forward declaration
 
@@ -20,6 +55,7 @@ struct Nebula {
     int     age;
     bool    dead;
     OrbitElements orbit;
+    ChunkCoord currentChunk;
 };
 
 struct NeutronStar {
@@ -37,6 +73,7 @@ struct NeutronStar {
     int     mass_changed;
     int     age;
     bool    dead;
+    ChunkCoord currentChunk;
 };
 
 struct BaseStar {
@@ -56,6 +93,7 @@ struct BaseStar {
     bool         dead;
     bool         black_hole;
     OrbitElements orbit;
+    ChunkCoord currentChunk;
 };
 
 struct Planet {
