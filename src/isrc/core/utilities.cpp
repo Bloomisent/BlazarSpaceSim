@@ -9,7 +9,7 @@ extern std::vector<BaseStar*> stars;
 extern std::vector<NeutronStar*>  nstars;
 extern std::vector<Nebula*> nebulas;
 
-BaseStar* blackhole;
+extern BaseStar* blackhole;
 
 float random_float(float min, float max) {
     return min + (rand() / (float)RAND_MAX) * (max - min);
