@@ -103,15 +103,6 @@ void BodyInspector::Draw(Rectangle bounds, BodyData& data, const RenderTexture2D
             GuiLabel({ listBounds.x + 14, listBounds.y + 16, 200, 24 }, "Actions panel");
             break;
     }
-
-    // 5. Bottom Footer Toolbar
-    float footerY = bounds.y + bounds.height - footerH;
-    DrawRectangle((int)bounds.x, (int)footerY, (int)bounds.width, (int)footerH, GetColor(0x1D1D1DFF));
-    DrawLine((int)bounds.x, (int)footerY, (int)(bounds.x + bounds.width), (int)footerY, GetColor(0x2A2A2AFF));
-
-    GuiButton({ bounds.x + bounds.width / 2.0f - 16, footerY + 6, 32, 32 }, "#191#");
-    GuiButton({ bounds.x + bounds.width - 76, footerY + 6, 32, 32 }, "#42#");
-    GuiButton({ bounds.x + bounds.width - 40, footerY + 6, 32, 32 }, "#12#");
 }
 
 void BodyInspector::DrawPropertyList(Rectangle listBounds, std::vector<PropertyRow>& rows) {

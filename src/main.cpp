@@ -18,6 +18,7 @@
 #include "include/tween.h"
 #include "include/types.h"
 #include "include/modules/inspector.h"
+#include "include/modules/spawn.h"
 
 // ----------------------------------------------------------------------------
 //  Configuration
@@ -402,9 +403,9 @@ void UpdateStarsGravity(std::vector<BaseStar*>& stars, std::vector<NeutronStar*>
 // Enters a new life phase once; returns true only on the frame it happens.
 static bool EnterPhase(BaseStar* star, int phase, float massScale) {
     if (star->mass_changed == phase) return false;
-    star->phase        = phase;
+    star->phase = phase;
     star->mass_changed = phase;
-    star->mass        *= massScale;
+    star->mass *= massScale;
     return true;
 }
 
@@ -805,7 +806,7 @@ int main() {
         star_pos.y = FLAT_PLANE;
 
         stars[s] = BaseStar_Create(temp_name, star_pos, DEFAULT_STAR_COLOR,
-                                       { 0.0f, 0.0f, 0.0f }, size, size * 10.0f, nullptr, age);
+                                       { 0.0f, 0.0f, 0.0f }, size, size * 140.0f, nullptr, age);
 
         Star_System* system = new Star_System();
         star_systems[s]     = system;
@@ -947,10 +948,23 @@ int main() {
     previewCam.fovy = 45.0f;
     previewCam.projection = CAMERA_PERSPECTIVE;
 
+    current_star = stars[1];
+
     BodyData* body = new BodyData();
+    body->name = std::string(current_star->name);
+    body->mass = std::to_string(current_star->mass);
+    body->radius = std::to_string(current_star->size / 2);
+    body->age = std::to_string(current_star->age/10000);
+
+    Vector3 vel = current_star->velocity;
+    std::string vel_str = "{ " + std::to_string(vel.x) + ", " + std::to_string(vel.y) + ", " + std::to_string(vel.z) + " }";
+    body->velocity = vel_str;
+
+    body->CelestialBody = current_star;
+
     body->basicProps = {
         { "Name",           body->name.c_str(),       "",    true,  true }, // locked feature, change in the future
-        { "Mass",            body->mass.c_str(),  "moon",    true,  true }, // locked feature, change in the future
+        { "Mass",            body->mass.c_str(),  "tons",    true,  true }, // locked feature, change in the future
         { "Radius",        body->radius.c_str(),  "km",      true,  true }, // locked feature, change in the future
 //      { "Density",             "5.51",  "g/cm3",   true,  true }, // (not gonna implement for now) locked feature, change in the future
         { "Age",              body->age.c_str(),  "G years", true,  true }, // locked feature, change in the future
@@ -960,6 +974,23 @@ int main() {
         { "Semi-major Axis",     "1.00",  "AU",      true,  true }, // locked feature, change in the future
         { "Eccentricity",        "0.017", "",        true,  true } // locked feature, change in the future
     };
+
+    SpawnDrawer store;
+    std::vector<SpawnPreset> presets = {
+        { "Random Moon",  3, 0, {}, WHITE,                  true  },
+        { "Small Moon",   3, 1, {}, WHITE,                  true  },
+        { "Moon",         3, 4, {}, { 160, 160, 160, 255 }, false },
+        { "Phobos",       3, 0, {}, { 120, 110, 105, 255 }, false },
+        { "Deimos",       3, 0, {}, { 165, 130, 115, 255 }, false },
+        { "Io",           3, 0, {}, { 210, 195, 110, 255 }, false },
+        { "Europa",       3, 0, {}, { 190, 185, 175, 255 }, false },
+        { "Ganymede",     3, 0, {}, { 150, 145, 140, 255 }, false },
+        { "Callisto",     3, 0, {}, { 130, 125, 120, 255 }, false },
+        { "Mimas",        3, 2, {}, { 145, 145, 150, 255 }, false },
+        { "Sun",          1, 0, {}, { 255, 200,  60, 255 }, false },
+        { "Earth",        2, 0, {}, {  70, 130, 220, 255 }, false }
+    };
+    Rectangle objectStoreBounds = { 0, 720.0f - 290.0f, 920.0f, 290.0f };
 
     float preview_body_rotation = 0.0f;
 
@@ -984,7 +1015,7 @@ int main() {
             ClearBackground(BLACK);
             BeginMode3D(previewCam);
                 if (auto vis = getVisuals(body->CelestialBody)) {
-                    DrawSphereEx({0.0f, 0.0f, 0.0f}, (int)(vis->size / 3) % 25, 6, 6, vis->color);
+                    DrawSphereEx({0.0f, 0.0f, 0.0f}, (int)(vis->size / 3) % 2, 6, 6, vis->color);
                 } else {
                     DrawSphereWires({ 0.0f, 0.0f, 0.0f }, 1.41f, 16, 16, DARKBLUE);
                 }
@@ -1011,6 +1042,12 @@ int main() {
         if (IsKeyDown(KEY_O)) CAMERA_SPEED += 55;
         if (IsKeyDown(KEY_L)) CAMERA_SPEED -= 55;
 
+        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !CheckCollisionPointRec(GetMousePosition(), objectStoreBounds)) {
+            const SpawnConfig& cfg = store.GetConfig();
+            const SpawnPreset& chosen = presets[cfg.selectedPresetIndex];
+            // TODO: store, do it soon jackass
+        }
+
         if (IsMouseButtonPressed(MOUSE_RIGHT_BUTTON)) DisableCursor();
 
         if (IsMouseButtonDown(MOUSE_RIGHT_BUTTON)) cam_rot = mouse;
@@ -1021,21 +1058,34 @@ int main() {
         if (IsKeyPressed(KEY_EQUAL)) timeScale = fminf(timeScale * 2.0f, 600.0f);
         if (IsKeyPressed(KEY_MINUS)) timeScale = fmaxf(timeScale * 0.5f, 0.25f);
 
-        if (IsKeyDown(KEY_SPACE)) {view_stars = !view_stars; can_move = !view_stars;} // toggle view stars
+        if (IsKeyDown(KEY_BACKSPACE)) {view_stars = !view_stars; can_move = !view_stars;} // toggle view stars
 
         if (IsKeyPressed(KEY_LEFT)) {
             if (current_star_index-1>1){
                 current_star_index--;
                 current_star = stars[current_star_index];
 
+                std::string type = "Star"; // change this as we allow other bodies to be viewed (with typeof())
+                body->subtitle = type;
+
                 body->name = std::string(current_star->name);
                 body->mass = std::to_string(current_star->mass);
                 body->radius = std::to_string(current_star->size/2);
-                body->age = std::to_string(current_star->age);
+                body->age = std::to_string(current_star->age/10000);
 
-                Vector3 vel = current_star->velocity;
+                vel = current_star->velocity;
                 std::string vel_str = "{ " + std::to_string(vel.x) + ", " + std::to_string(vel.y) + ", " + std::to_string(vel.z) + " }";
                 body->velocity = vel_str;
+
+                body->basicProps = {
+                    { "Name",           body->name.c_str(),     "",        true, true },
+                    { "Mass",           body->mass.c_str(),     "earths",    true, true },
+                    { "Radius",         body->radius.c_str(),   "km",      true, true },
+                    { "Age",            body->age.c_str(),      "G years", true, true },
+                    { "Total Velocity", body->velocity.c_str(), "km/s",    true, true }
+                };
+
+                body->CelestialBody = current_star;
             }
         }
         if (IsKeyPressed(KEY_RIGHT)) {
@@ -1046,11 +1096,21 @@ int main() {
                 body->name = std::string(current_star->name);
                 body->mass = std::to_string(current_star->mass);
                 body->radius = std::to_string(current_star->size/2);
-                body->age = std::to_string(current_star->age);
+                body->age = std::to_string(current_star->age/10000);
 
-                Vector3 vel = current_star->velocity;
+                vel = current_star->velocity;
                 std::string vel_str = "{ " + std::to_string(vel.x) + ", " + std::to_string(vel.y) + ", " + std::to_string(vel.z) + " }";
                 body->velocity = vel_str;
+
+                body->basicProps = {
+                    { "Name",           body->name.c_str(),     "",        true, true },
+                    { "Mass",           body->mass.c_str(),     "earths",    true, true },
+                    { "Radius",         body->radius.c_str(),   "km",      true, true },
+                    { "Age",            body->age.c_str(),      "G years", true, true },
+                    { "Total Velocity", body->velocity.c_str(), "km/s",    true, true }
+                };
+
+                body->CelestialBody = current_star;
             }
         }
 
@@ -1102,7 +1162,8 @@ int main() {
             BaseStar* star = star_systems[i]->central_star;
             if (star->dead) continue;
 
-            star->age += dt * 125.0f;
+            float age_speed = random_float(5.0f, 125.0f);
+            star->age += age_speed * dt;
             EvolveStar(star, PALE_YELLOW);
             UpdateSystemOrbits(star_systems[i], star, blackhole, totalTime);
         }
@@ -1112,7 +1173,8 @@ int main() {
         for (NeutronStar* nstar:nstars) {
             if (nstar->dead) continue;
 
-            nstar->age += dt * 125.0f;
+            float age_speed = random_float(5.0f, 125.0f);
+            nstar->age += age_speed * dt;
             nstar->rotation = fmodf(nstar->rotation + 15.0f * frameDt, 2.0f * PI);
         }
 
@@ -1303,6 +1365,7 @@ int main() {
             }
 
             inspector.Draw({ ((float)SCREEN_WIDTH/4)*3, 0, 360, 720 }, *body, &previewRT);
+            store.Draw(objectStoreBounds, presets);
 
             DrawFPS(10, 10);
         EndDrawing();

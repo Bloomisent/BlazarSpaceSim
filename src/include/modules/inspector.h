@@ -13,11 +13,11 @@ struct PropertyRow {
     std::string label;
     char value[32] = {};
     std::string unit;
-    bool hasLock = false;
-    bool locked = false;
+    bool hasLock;
+    bool locked;
     bool editing = false;
 
-    PropertyRow(std::string lbl, const char* val, std::string u, bool hLock = false, bool lck = false, bool edit = false) : label(std::move(lbl)), unit(std::move(u)), hasLock(hLock), locked(lck), editing(edit)  {
+    PropertyRow(std::string lbl, const char* val, std::string u, bool hLock, bool lck, bool edit = false) : label(std::move(lbl)), unit(std::move(u)), hasLock(hLock), locked(lck), editing(edit)  {
         if (val) {
             std::strncpy(value, val, sizeof(value) - 1);
             value[sizeof(value) - 1] = '\0';
@@ -26,13 +26,13 @@ struct PropertyRow {
 };
 
 struct BodyData {
-    std::string name =  "Unknown Object";
-    std::string mass = "0";
-    std::string radius = "0";
-    std::string age = "0";
-    std::string velocity = "0";
+    std::string name;
+    std::string mass;
+    std::string radius;
+    std::string age;
+    std::string velocity;
 
-    std::string subtitle = "Unknown";
+    std::string subtitle = "Celestial Object";
     std::vector<PropertyRow> basicProps;
     std::vector<PropertyRow> motionProps;
     std::vector<PropertyRow> climateProps;
