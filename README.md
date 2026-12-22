@@ -36,5 +36,6 @@ Backspace toggles the celestial body viewer.
 < and > go left and right on Celestial Body Viewer.
 
 X toggles the Celestial Body Inspector.
+Z toggles the Object Store.
 
 Esc to exit the game.

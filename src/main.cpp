@@ -29,7 +29,7 @@ constexpr int   SCREEN_HEIGHT = 1050;
 
 constexpr int   GALAXY_COUNT      = 3;
 constexpr int   STARS_PER_GALAXY  = 20;      // incl. the core; raise to 60+ for better tails
-constexpr float CORE_MASS         = 13000.0f;
+constexpr float CORE_MASS         = 1850000.0f;
 constexpr float GALAXY_R_MIN      = 3000.0f;
 constexpr float GALAXY_R_MAX      = 12000.0f;
 
@@ -42,16 +42,16 @@ constexpr float NEUTRONSTAR_BASE_SIZE = 0.15f;
 constexpr float NEUTRONSTAR_MAX_SIZE  = 1.0f;
 
 constexpr int   STAR_LIMIT     = GALAXY_COUNT * STARS_PER_GALAXY;
-constexpr float STAR_BASE_SIZE = 6.5f;
-constexpr float STAR_MAX_SIZE  = 25.0f;
+constexpr float STAR_BASE_SIZE = 8.0f;
+constexpr float STAR_MAX_SIZE  = 45.0f;
 
 constexpr int   PLANET_LIMIT     = 8;
 constexpr float PLANET_BASE_SIZE = 0.15f;
-constexpr float PLANET_MAX_SIZE  = 1.75f;
+constexpr float PLANET_MAX_SIZE  = 0.95f;
 
 constexpr int   MOON_LIMIT     = 5;
 constexpr float MOON_BASE_SIZE = 0.025f;
-constexpr float MOON_MAX_SIZE  = 0.15f;
+constexpr float MOON_MAX_SIZE  = 0.10f;
 
 constexpr int   ASTEROID_LIMIT     = 35;
 constexpr float ASTEROID_BASE_SIZE = 0.001f;
@@ -65,9 +65,9 @@ constexpr const char* SUPERNOVA_CLOUD_FILE = "resources/meshes/supernova_cloud.b
 
 constexpr float FLAT_PLANE     = 0.0f;
 constexpr float GRAVITY_G      = 65.0f;
-constexpr float GRAVITY_SOFTEN = 400.0f; // squared, keep that in mind (was 25.0f)
+constexpr float GRAVITY_SOFTEN = 1.35f; // squared, keep that in mind
 float CAMERA_SPEED   = 400.0f;
-constexpr float LABEL_MAX_DEPTH = 3000.0f;   // planets/moons only labelled within this range
+constexpr float LABEL_MAX_DEPTH = 3000.0f;   // labels disappear outside of this range
 
 float view_out = 6000.0f;                    // draw distance for small bodies
 
@@ -510,7 +510,7 @@ static void MergeStars(BaseStar* a, BaseStar* b) {
             from->asteroids.clear();
         }
 
-        float   total_mass = winner->mass + loser->mass;
+        float total_mass = winner->mass + loser->mass;
 
         loser->dead   = true;
         loser->system = nullptr;
@@ -562,8 +562,8 @@ static void MergeStars(BaseStar* a, BaseStar* b) {
     }
 
     if (!winner->black_hole) {
-        winner->size = STAR_BASE_SIZE * cbrtf(winner->mass / 100.0f);
         if (winner->size > 150.0f) winner->size = 150.0f;
+        else winner->size += loser->size / loser->mass * 1.45;
     }
 }
 
@@ -602,7 +602,7 @@ static void MergeStars(BaseStar* a, NeutronStar* b) {
         a->velocity = Vector3Scale(Vector3Add(p1, p2), 1.0f / total_mass);
 
         if (!a->black_hole) {
-            a->size =  fmaxf(STAR_BASE_SIZE, STAR_BASE_SIZE * cbrtf(a->mass / 100.0f));
+            a->size += b->size / b->mass * 1.45;
             if (a->size > 150.0f) a->size = 150.0f;
         }
     } else {
@@ -653,10 +653,6 @@ static void AbsorbDebris(BaseStar* star, Star_System* system) {
     }
 }
 
-// ----------------------------------------------------------------------------
-//  Labels
-// ----------------------------------------------------------------------------
-
 // Draws a floating name tag. maxDepth <= 0 means "no distance limit".
 static void DrawLabel(const char* text, Vector3 worldPos, const Camera3D& camera,
                       Vector3 camForward, float maxDepth, bool bh) {
@@ -673,10 +669,6 @@ static void DrawLabel(const char* text, Vector3 worldPos, const Camera3D& camera
     DrawText(text, (int)s.x - width / 2, (int)s.y - 35, 20, YELLOW);
 }
 
-// ----------------------------------------------------------------------------
-//  Globals
-// ----------------------------------------------------------------------------
-
 Camera3D cam = {};
 
 // ----------------------------------------------------------------------------
@@ -686,7 +678,7 @@ Camera3D cam = {};
 static void MakeCore(BaseStar* s, const char* name) {
     InitNames(s, name, " | Supermassive Black Hole");
     s->mass = s->original_mass = CORE_MASS * random_float(0.65, 3.8);
-    s->size       = s->original_mass / 200.0f;
+    s->size       = 1800.0f;
     s->color      = BLACK;
     s->black_hole = true;
     s->inOrbit    = false;
@@ -788,7 +780,7 @@ int main() {
     }
 
     const Color DEFAULT_STAR_COLOR = WHITE;
-    const Color PALE_YELLOW        = { 255, 255, 197, 255 };
+    const Color PALE_YELLOW = { 255, 255, 197, 255 };
 
     // ------------------------------------------------------------------------
     //  Stars and their systems
@@ -964,7 +956,7 @@ int main() {
 
     body->basicProps = {
         { "Name",           body->name.c_str(),       "",    true,  true }, // locked feature, change in the future
-        { "Mass",            body->mass.c_str(),  "tons",    true,  true }, // locked feature, change in the future
+        { "Mass",            body->mass.c_str(),  "Solar Masses",    true,  true }, // locked feature, change in the future
         { "Radius",        body->radius.c_str(),  "km",      true,  true }, // locked feature, change in the future
 //      { "Density",             "5.51",  "g/cm3",   true,  true }, // (not gonna implement for now) locked feature, change in the future
         { "Age",              body->age.c_str(),  "G years", true,  true }, // locked feature, change in the future
@@ -977,20 +969,12 @@ int main() {
 
     SpawnDrawer store;
     std::vector<SpawnPreset> presets = {
-        { "Random Moon",  3, 0, {}, WHITE,                  true  },
-        { "Small Moon",   3, 1, {}, WHITE,                  true  },
-        { "Moon",         3, 4, {}, { 160, 160, 160, 255 }, false },
-        { "Phobos",       3, 0, {}, { 120, 110, 105, 255 }, false },
-        { "Deimos",       3, 0, {}, { 165, 130, 115, 255 }, false },
-        { "Io",           3, 0, {}, { 210, 195, 110, 255 }, false },
-        { "Europa",       3, 0, {}, { 190, 185, 175, 255 }, false },
-        { "Ganymede",     3, 0, {}, { 150, 145, 140, 255 }, false },
-        { "Callisto",     3, 0, {}, { 130, 125, 120, 255 }, false },
-        { "Mimas",        3, 2, {}, { 145, 145, 150, 255 }, false },
-        { "Sun",          1, 0, {}, { 255, 200,  60, 255 }, false },
-        { "Earth",        2, 0, {}, {  70, 130, 220, 255 }, false }
+        { "Small Moon",   3, 0, {}, WHITE,                  true  },
+        { "Earth",        2, 0, {}, {  70, 130, 220, 255 }, false },
+        { "Jupiter",      2, 0, {}, {  70, 130, 220, 255 }, false },
+        { "Sun",          1, 0, {}, { 255, 200,  60, 255 }, false }
     };
-    Rectangle objectStoreBounds = { 0, 720.0f - 290.0f, 920.0f, 290.0f };
+    Rectangle objectStoreBounds = (Rectangle){ 0, SCREEN_HEIGHT-325.0f, SCREEN_WIDTH-295.0f, 325.0f };
 
     float preview_body_rotation = 0.0f;
 
@@ -1060,7 +1044,7 @@ int main() {
 
         if (IsKeyDown(KEY_BACKSPACE)) {view_stars = !view_stars; can_move = !view_stars;} // toggle view stars
 
-        if (IsKeyPressed(KEY_LEFT)) {
+        if (IsKeyPressed(KEY_LEFT) && view_stars) {
             if (current_star_index-1>1){
                 current_star_index--;
                 current_star = stars[current_star_index];
@@ -1069,7 +1053,7 @@ int main() {
                 body->subtitle = type;
 
                 body->name = std::string(current_star->name);
-                body->mass = std::to_string(current_star->mass);
+                body->mass = std::to_string(current_star->mass/1000);
                 body->radius = std::to_string(current_star->size/2);
                 body->age = std::to_string(current_star->age/10000);
 
@@ -1079,7 +1063,7 @@ int main() {
 
                 body->basicProps = {
                     { "Name",           body->name.c_str(),     "",        true, true },
-                    { "Mass",           body->mass.c_str(),     "earths",    true, true },
+                    { "Mass",           body->mass.c_str(),     "Solar Masses",    true, true },
                     { "Radius",         body->radius.c_str(),   "km",      true, true },
                     { "Age",            body->age.c_str(),      "G years", true, true },
                     { "Total Velocity", body->velocity.c_str(), "km/s",    true, true }
@@ -1088,13 +1072,13 @@ int main() {
                 body->CelestialBody = current_star;
             }
         }
-        if (IsKeyPressed(KEY_RIGHT)) {
+        if (IsKeyPressed(KEY_RIGHT) && view_stars) {
             if (current_star_index+1<stars.size()) {
                 current_star_index++;
                 current_star = stars[current_star_index];
 
                 body->name = std::string(current_star->name);
-                body->mass = std::to_string(current_star->mass);
+                body->mass = std::to_string(current_star->mass/1000);
                 body->radius = std::to_string(current_star->size/2);
                 body->age = std::to_string(current_star->age/10000);
 
@@ -1104,7 +1088,7 @@ int main() {
 
                 body->basicProps = {
                     { "Name",           body->name.c_str(),     "",        true, true },
-                    { "Mass",           body->mass.c_str(),     "earths",    true, true },
+                    { "Mass",           body->mass.c_str(),     "Solar Masses",    true, true },
                     { "Radius",         body->radius.c_str(),   "km",      true, true },
                     { "Age",            body->age.c_str(),      "G years", true, true },
                     { "Total Velocity", body->velocity.c_str(), "km/s",    true, true }
@@ -1115,6 +1099,7 @@ int main() {
         }
 
         if (IsKeyPressed(KEY_X)) inspector.SetOpen(!inspector.IsOpen());
+        if (IsKeyPressed(KEY_Z)) store.SetOpen(!store.IsOpen());
 
         if (CAMERA_SPEED <= 0) CAMERA_SPEED = 1;
 
@@ -1364,7 +1349,7 @@ int main() {
                 }
             }
 
-            inspector.Draw({ ((float)SCREEN_WIDTH/4)*3, 0, 360, 720 }, *body, &previewRT);
+            inspector.Draw((Rectangle){ SCREEN_WIDTH-295, 0, 295, SCREEN_HEIGHT }, *body, &previewRT);
             store.Draw(objectStoreBounds, presets);
 
             DrawFPS(10, 10);
