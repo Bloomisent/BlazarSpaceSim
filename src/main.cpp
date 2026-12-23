@@ -549,8 +549,12 @@ int main() {
                 if (auto* starPtr = std::get_if<BaseStar*>(&body)) {
                     BaseStar* star = *starPtr;
                     if (!star->dead && !star->black_hole) {
+                        Color tint = star->color;
+                        if (tint.r == 255 && tint.g == 255 && tint.b == 255) {
+                            tint = { 255, 220, 150, 255 };
+                        }
                         unitSphere.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture = *star->texture;
-                        DrawModel(unitSphere, star->pos, star->size, star->color);
+                        DrawModel(unitSphere, star->pos, star->size, tint);
                     }
                     if (star->system != nullptr) {
                         for (Planet* p : star->system->planets) {

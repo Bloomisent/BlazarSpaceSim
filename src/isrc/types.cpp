@@ -50,6 +50,7 @@ BaseStar* BaseStar_Create(const char* name, Vector3 pos, Color color, Vector3 ve
     object->dead          = false;
     object->black_hole    = false;
     object->orbit         = {};
+    object->texture = texture;
     return object;
 }
 
