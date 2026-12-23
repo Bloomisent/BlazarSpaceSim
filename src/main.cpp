@@ -36,6 +36,8 @@ BaseStar* blackhole;
 SupernovaEffect supernovas[MAX_SUPERNOVAS] = {};
 ChunkManager chunkManager;
 
+Texture2D* x;
+
 // ----------------------------------------------------------------------------
 //  Supernova effects
 // ----------------------------------------------------------------------------
@@ -89,7 +91,7 @@ int main() {
     //
     // Star Texture
     Image img = GenImageCellular(512, 512, 64);
-    Texture2D* x = (Texture2D*)malloc(1 * sizeof(Texture2D));
+    x = (Texture2D*)malloc(1 * sizeof(Texture2D));
     *x = LoadTextureFromImage(img);
     UnloadImage(img);
 
@@ -643,7 +645,7 @@ int main() {
             EndShaderMode();
 
             // Labels
-            chunkManager.ForEachNearbyBody(cam.position, CHUNK_SIZE, [&](SpatialBody& body) {
+            chunkManager.ForEachNearbyBody(cam.position, renderChunks, [&](SpatialBody& body) {
                 if (auto* starPtr = std::get_if<BaseStar*>(&body)) {
                     BaseStar* star = *starPtr;
                     if (star->dead) return;
@@ -726,6 +728,7 @@ int main() {
     delete body;
 
     UnloadTexture(*x);
+    unitSphere.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture = { 0 };
     UnloadModel(unitSphere);
 
     UnloadTexture(starlight);

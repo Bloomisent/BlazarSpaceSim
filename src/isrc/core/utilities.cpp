@@ -561,7 +561,7 @@ void MakeCore(BaseStar* s, const char* name) {
 // First star in the block becomes the core; the rest orbit it. spin = +1 or -1.
 void BuildGalaxy(std::vector<BaseStar*>& stars, std::vector<NeutronStar*>& nstars, int first, int count, Vector3 centre, Vector3 drift, float spin, const char* coreName) {
     MakeCore(stars[first], coreName);
-    stars[first]->pos      = centre;
+    stars[first]->pos = centre;
     stars[first]->velocity = drift;
 
     for (int i = 1; i < count; i++) {
@@ -578,7 +578,8 @@ void BuildGalaxy(std::vector<BaseStar*>& stars, std::vector<NeutronStar*>& nstar
     }
 
     for (int i = 0; i < count; i++) {
-        NeutronStar* s     = nstars[first + i];
+        if (first + i >= nstars.size()) break;
+        NeutronStar* s  = nstars[first + i];
         float     r     = random_float(GALAXY_R_MIN, GALAXY_R_MAX);
         float     theta = random_float(0.0f, 2.0f * PI);
         Vector3 radial  = { cosf(theta), 0.0f, sinf(theta) };
@@ -590,6 +591,7 @@ void BuildGalaxy(std::vector<BaseStar*>& stars, std::vector<NeutronStar*>& nstar
     }
 
     for (int i = 0; i < count; i++) {
+        if (first + i >= NEBULA_LIMIT) break;
         Nebula* n     = nebulas[first + i];
         float     r     = random_float(GALAXY_R_MIN, GALAXY_R_MAX);
         float     theta = random_float(0.0f, 2.0f * PI);
