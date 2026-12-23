@@ -487,8 +487,7 @@ int main() {
             if (starA->dead) continue;
             chunkManager.ForEachNearbyBody(starA->pos, CHUNK_SIZE, [&](SpatialBody& body) {
                 if (auto* starB = std::get_if<BaseStar*>(&body)) {
-                    if (*starB != starA && !(*starB)->dead &&
-                        CheckCollisionSpheres(starA->pos, starA->size * 0.5f, (*starB)->pos, (*starB)->size * 0.5f)) {
+                    if (*starB != starA && !(*starB)->dead && CheckCollisionSpheres(starA->pos, starA->size * 0.5f, (*starB)->pos, (*starB)->size * 0.5f)) {
                         MergeStars(starA, *starB);
                     }
                 }
@@ -499,8 +498,7 @@ int main() {
             if (starA->dead) continue;
             chunkManager.ForEachNearbyBody(starA->pos, CHUNK_SIZE, [&](SpatialBody& body) {
                 if (auto* starB = std::get_if<NeutronStar*>(&body)) {
-                    if (*starB != starA && !(*starB)->dead &&
-                        CheckCollisionSpheres(starA->pos, starA->size * 0.5f, (*starB)->pos, (*starB)->size * 0.5f)) {
+                    if (*starB != starA && !(*starB)->dead && CheckCollisionSpheres(starA->pos, starA->size * 0.5f, (*starB)->pos, (*starB)->size * 0.5f)) {
                         MergeStars(starA, *starB);
                     }
                 }
@@ -511,8 +509,7 @@ int main() {
             if (starA->dead) continue;
             chunkManager.ForEachNearbyBody(starA->pos, CHUNK_SIZE, [&](SpatialBody& body) {
                 if (auto* starB = std::get_if<NeutronStar*>(&body)) {
-                    if (!(*starB)->dead &&
-                        CheckCollisionSpheres(starA->pos, starA->size * 0.5f, (*starB)->pos, (*starB)->size * 0.5f)) {
+                    if (!(*starB)->dead && CheckCollisionSpheres(starA->pos, starA->size * 0.5f, (*starB)->pos, (*starB)->size * 0.5f)) {
                         MergeStars(starA, *starB);
                     }
                 }
@@ -520,8 +517,7 @@ int main() {
         }
 
         galacticCores.erase(
-            std::remove_if(galacticCores.begin(), galacticCores.end(),
-                [](BaseStar* core) { return !core || core->dead; }),
+            std::remove_if(galacticCores.begin(), galacticCores.end(), [](BaseStar* core) { return !core || core->dead; }),
             galacticCores.end()
         );
 
