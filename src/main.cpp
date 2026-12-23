@@ -53,7 +53,7 @@ int main() {
     srand((unsigned int)time(nullptr));
 
     SetConfigFlags(FLAG_WINDOW_ALWAYS_RUN | FLAG_VSYNC_HINT);
-    InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Space Simulator");
+    InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Blazar Space Simulator");
     ClearWindowState(FLAG_WINDOW_HIDDEN | FLAG_WINDOW_MINIMIZED);
 	SetWindowPosition(100, 50);
 	SetWindowFocused();
