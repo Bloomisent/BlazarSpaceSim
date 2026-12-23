@@ -1,4 +1,4 @@
-# SpaceSim
+# Blazar Space Simulator
 
 Trying to be the best cross-platform Space Simulator.
 

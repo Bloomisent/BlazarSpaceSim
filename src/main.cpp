@@ -296,21 +296,43 @@ int main() {
     // ========================================================================
     //  Main loop
     // ========================================================================
-    const int MAX_SUBSTEPS = 32;
+    //
+    constexpr double dt = 1.0 / 60.0; // 1 second divided by 60 frames
+    constexpr int MAX_SUBSTEPS = 32;
+
+    double accumulator = 0.0;
+
     while (!WindowShouldClose()) {
-        const float frameDt = fminf(GetFrameTime(), 1.0f / 30.0f);
-        const float dt = frameDt * timeScale;
+        const double frameDt = std::min(
+            static_cast<double>(GetFrameTime()),
+            0.25
+        );
 
         totalTime += dt;
+        accumulator += frameDt * timeScale;
 
-        const int steps = std::min((int)ceilf(dt / 0.016f), MAX_SUBSTEPS);
-        const float subDt = dt / (float)steps;
+        int steps = 0;
 
-        for (int i = 0; i < steps; i++) {
-            UpdateStarsGravityChunked(stars, nstars, galacticCores, chunkManager, subDt);
+        while (accumulator >= dt && steps < MAX_SUBSTEPS) { // physics updater
+            chunkManager.UpdateBuckets(stars, nstars, nebulas);
+
+            UpdateStarsGravityChunked(
+                stars,
+                nstars,
+                galacticCores,
+                chunkManager,
+                static_cast<float>(dt)
+            );
+
+            // note: other physics updaters can go here
+
+            accumulator -= dt;
+            steps++;
         }
 
-        chunkManager.UpdateBuckets(stars, nstars, nebulas);
+        if (steps == MAX_SUBSTEPS && accumulator >= dt) {
+            accumulator = std::fmod(accumulator, dt);
+        }
 
         int renderChunks = static_cast<int>(std::ceil((view_out * CHUNK_LOAD_MULTIPLIER) / CHUNK_SIZE));
 
