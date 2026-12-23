@@ -94,6 +94,7 @@ struct BaseStar {
     bool         black_hole;
     OrbitElements orbit;
     ChunkCoord currentChunk;
+    Texture* texture;
 };
 
 struct Planet {
@@ -162,7 +163,7 @@ void InitNames(T* object, const char* name, const char* suffix) {
 
 Nebula* Nebula_Create(const char* name, Vector3 pos, Color color, Vector3 velocity, float size, float mass, int age);
 NeutronStar* NeutronStar_Create(const char* name, Vector3 pos, Color color, Vector3 velocity, float size, float mass, int age);
-BaseStar* BaseStar_Create(const char* name, Vector3 pos, Color color, Vector3 velocity, float size, float mass, Star_System* star_system, int age);
+BaseStar* BaseStar_Create(const char* name, Vector3 pos, Color color, Vector3 velocity, float size, float mass, Star_System* star_system, int age, Texture* texture);
 Planet* Planet_Create(const char* name, Vector3 pos, Color color, Vector3 velocity, float size, float mass, int age);
 Moon* Moon_Create(const char* name, Vector3 pos, Color color, Vector3 velocity, float size, float mass, Planet* parent, int age);
 Asteroid* Asteroid_Create(const char* name, Vector3 pos, Color color, Vector3 velocity, float size, float mass, int age);

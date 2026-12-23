@@ -18,22 +18,22 @@ Nebula* Nebula_Create(const char* name, Vector3 pos, Color color, Vector3 veloci
 NeutronStar* NeutronStar_Create(const char* name, Vector3 pos, Color color, Vector3 velocity, float size, float mass, int age) {
     NeutronStar* object = new NeutronStar();
     InitNames(object, name, " | Neutron Star");
-    object->pos           = pos;
-    object->velocity      = velocity;
-    object->color         = color;
-    object->size          = size;
-    object->rotation      = 180;
-    object->tilt          = 0.9f;
-    object->beamLength    = object->size * 100.0f;
-    object->segments      = 4;
-    object->mass          = mass;
+    object->pos = pos;
+    object->velocity = velocity;
+    object->color = color;
+    object->size = size;
+    object->rotation = 180;
+    object->tilt = 0.9f;
+    object->beamLength = object->size * 100.0f;
+    object->segments = 4;
+    object->mass = mass;
     object->mass_changed  = 0;
-    object->age           = age;
-    object->dead          = false;
+    object->age = age;
+    object->dead = false;
     return object;
 }
 
-BaseStar* BaseStar_Create(const char* name, Vector3 pos, Color color, Vector3 velocity, float size, float mass, Star_System* star_system, int age) {
+BaseStar* BaseStar_Create(const char* name, Vector3 pos, Color color, Vector3 velocity, float size, float mass, Star_System* star_system, int age, Texture* texture) {
     BaseStar* object = new BaseStar();
     InitNames(object, name, " | Star");
     object->pos           = pos;

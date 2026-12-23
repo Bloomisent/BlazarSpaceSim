@@ -86,6 +86,13 @@ int main() {
     // ------------------------------------------------------------------------
     //  Stars and their systems
     // ------------------------------------------------------------------------
+    //
+    // Star Texture
+    Image img = GenImageCellular(512, 512, 512);
+    Texture2D* x = (Texture2D*)malloc(1 * sizeof(Texture2D));
+    *x = LoadTextureFromImage(img);
+
+    UnloadImage(img);
     for (int s = 0; s < STAR_LIMIT; s++) {
         char  temp_name[16];
         float size;
@@ -98,8 +105,7 @@ int main() {
         Vector3 star_pos = random_pos();
         star_pos.y = FLAT_PLANE;
 
-        stars[s] = BaseStar_Create(temp_name, star_pos, DEFAULT_STAR_COLOR,
-                                       { 0.0f, 0.0f, 0.0f }, size, size * 140.0f, nullptr, age);
+        stars[s] = BaseStar_Create(temp_name, star_pos, DEFAULT_STAR_COLOR, (Vector3){ 0.0f, 0.0f, 0.0f }, size, size * 140.0f, nullptr, age, x);
 
         Star_System* system = new Star_System();
         star_systems[s]     = system;
@@ -146,6 +152,21 @@ int main() {
     }
 
     // ------------------------------------------------------------------------
+    //  Neutron stars
+    // ------------------------------------------------------------------------
+    for (int n = 0; n < NEUTRONSTAR_LIMIT; n++) {
+        char temp_name[16];
+        generate_random_name(temp_name, sizeof(temp_name));
+
+        float   size = random_float(NEUTRONSTAR_BASE_SIZE, NEUTRONSTAR_MAX_SIZE);
+        Vector3 pos  = random_pos();
+        pos.y = FLAT_PLANE;
+
+        Vector3 velocity = { random_float(2.5f, 60.0f), 0, random_float(2.5f, 60.0f) };
+        nstars[n] = NeutronStar_Create(temp_name, pos, WHITE, velocity, size, size * 450.0f, 0);
+    }
+
+    // ------------------------------------------------------------------------
     //  Nebulas
     // ------------------------------------------------------------------------
     for (int n = 0; n < NEBULA_LIMIT; n++) {
@@ -161,23 +182,6 @@ int main() {
         Color c = random_color();
         c.a = 90;
         nebulas[n] = Nebula_Create(temp_name, pos, c, velocity,
-                                       size, size * 450.0f, 0);
-    }
-
-    // ------------------------------------------------------------------------
-    //  Neutron stars
-    // ------------------------------------------------------------------------
-    for (int n = 0; n < NEUTRONSTAR_LIMIT; n++) {
-        char temp_name[16];
-        generate_random_name(temp_name, sizeof(temp_name));
-
-        float   size = random_float(NEUTRONSTAR_BASE_SIZE, NEUTRONSTAR_MAX_SIZE);
-        Vector3 pos  = random_pos();
-        pos.y = FLAT_PLANE;
-
-        Vector3 velocity = { random_float(2.5f, 60.0f), 0, random_float(2.5f, 60.0f) };
-
-        nstars[n] = NeutronStar_Create(temp_name, pos, WHITE, velocity,
                                        size, size * 450.0f, 0);
     }
 
@@ -540,7 +544,14 @@ int main() {
                 if (auto* starPtr = std::get_if<BaseStar*>(&body)) {
                     BaseStar* star = *starPtr;
                     if (!star->dead && !star->black_hole) {
-                        DrawSphereEx(star->pos, star->size, 16, 16, star->color);
+                        //DrawSphereEx(star->pos, star->size, 16, 16, star->color);
+                        Mesh sphereMesh = GenMeshSphere(1.0f, 32, 32);
+                        Model sphereModel = LoadModelFromMesh(sphereMesh);
+
+                        Texture2D* texture = star->texture;
+                        SetTextureFilter(*texture, TEXTURE_FILTER_BILINEAR);
+                        sphereModel.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture = *texture;
+                        DrawModel(sphereModel, star->pos, star->size, star->color);
                     }
                     if (star->system != nullptr) {
                         for (Planet* p : star->system->planets) {
@@ -557,9 +568,11 @@ int main() {
                         }
                     }
                 } else if (auto* nsPtr = std::get_if<NeutronStar*>(&body)) {
-                    if (!(*nsPtr)->dead) DrawSphereEx((*nsPtr)->pos, (*nsPtr)->size, 16, 16, (*nsPtr)->color);
+                    NeutronStar* nstar = (*nsPtr);
+                    if (!nstar->dead) DrawSphereEx(nstar->pos, nstar->size, 16, 16, nstar->color);
                 } else if (auto* nebPtr = std::get_if<Nebula*>(&body)) {
-                    if (!(*nebPtr)->dead) DrawSphereEx((*nebPtr)->pos, (*nebPtr)->size, 16, 16, (*nebPtr)->color);
+                    Nebula* nebula = (*nebPtr);
+                    if (!nebula->dead) DrawSphereEx(nebula->pos, nebula->size, 16, 16, nebula->color);
                 }
             });
 
