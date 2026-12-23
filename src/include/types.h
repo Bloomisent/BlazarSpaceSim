@@ -17,7 +17,7 @@ struct BaseStar;
 struct NeutronStar;
 struct Nebula;
 
-const int CHUNK_SIZE = 6050;
+const int CHUNK_SIZE = 12050;
 
 struct ChunkCoord {
     int32_t x, y, z;

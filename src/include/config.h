@@ -46,6 +46,8 @@ constexpr float GRAVITY_G      = 65.0f;
 constexpr float GRAVITY_SOFTEN = 1.35f; // squared, keep that in mind
 constexpr float LABEL_MAX_DEPTH = 3000.0f;   // labels disappear outside of this range
 
+constexpr int CHUNK_LOAD_MULTIPLIER = 2;
+
 extern float CAMERA_SPEED;
 extern float view_out;
 extern float start_y;

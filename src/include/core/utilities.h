@@ -5,6 +5,7 @@
 
 #include "../../include/types.h"
 #include "../../include/config.h"
+#include "../../include/core/chunk.h"
 
 float random_float(float min, float max);
 Vector3 random_pos();
@@ -21,6 +22,8 @@ void UpdateSupernovas();
 
 // Acceleration on `at` caused by a body of `mass` located at `from`.
 Vector3 GravityPull(Vector3 at, Vector3 from, float mass);
+Vector3 ComputeGravityAccel(Vector3 posA, Vector3 posB, float massB, float softeningSq = 25.0f);
+void UpdateStarsGravityChunked(std::vector<BaseStar*>& stars, std::vector<NeutronStar*>& nstars, const std::vector<BaseStar*>& galacticCores, ChunkManager& chunkManager, float dt);
 void UpdateStarsGravity(std::vector<BaseStar*>& stars, std::vector<NeutronStar*>& nstars, float dt);
 
 //  Stellar evolution

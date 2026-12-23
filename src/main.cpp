@@ -5,6 +5,7 @@
 #include <cmath>
 #include <string>
 #include <vector>
+#include <algorithm>
 
 #define RL_CULL_DISTANCE_FAR (1000000.0)
 #define RLIGHTS_IMPLEMENTATION
@@ -64,6 +65,8 @@ int main() {
     cam.up         = { 0.0f, 1.0f, 0.0f };
     cam.fovy       = 60.0f;
     cam.projection = CAMERA_PERSPECTIVE;
+
+    bool camera_rotate_around = false;
 
     //DisableCursor();
     SetTargetFPS(60);
@@ -191,6 +194,11 @@ int main() {
     BuildGalaxy(stars, nstars, STARS_PER_GALAXY*2,  STARS_PER_GALAXY, { (-separation / GALAXY_COUNT) * 2, 0,  (fmod(rand() + 1.0f, impact)) / (GALAXY_COUNT-1) }, { rel / 3, 0, 0 },  1.0f, "Triangulum");
 
     blackhole = stars[0];
+    std::vector<BaseStar*> galacticCores = {
+        stars[0],                    // Andromeda Core
+        stars[STARS_PER_GALAXY],     // Milky Way Core
+        stars[STARS_PER_GALAXY * 2]  // Triangulum Core
+    };
 
     // ------------------------------------------------------------------------
     //  Lensing shader
@@ -288,10 +296,13 @@ int main() {
 
         const int steps = std::min((int)ceilf(dt / 0.016f), MAX_SUBSTEPS);
         const float subDt = dt / (float)steps;
-        for (int i = 0; i < steps; i++) UpdateStarsGravity(stars, nstars, subDt);
         chunkManager.UpdateBuckets(stars, nstars, nebulas);
 
-        int renderChunks = static_cast<int>(std::ceil(view_out * 4 / CHUNK_SIZE));
+        for (int i = 0; i < steps; i++) {
+            UpdateStarsGravityChunked(stars, nstars, galacticCores, chunkManager, subDt);
+        }
+
+        int renderChunks = static_cast<int>(std::ceil((view_out * CHUNK_LOAD_MULTIPLIER) / CHUNK_SIZE));
 
         // --- Previews -------------------------------------------------------
 
@@ -335,17 +346,17 @@ int main() {
             // TODO: store, do it soon jackass
         }
 
-        if (IsMouseButtonPressed(MOUSE_RIGHT_BUTTON)) DisableCursor();
+        if (IsMouseButtonPressed(MOUSE_RIGHT_BUTTON)) { DisableCursor(); }
 
         if (IsMouseButtonDown(MOUSE_RIGHT_BUTTON)) cam_rot = mouse;
         else cam_rot = {0.0f, 0.0f};
 
-        if (IsMouseButtonReleased(MOUSE_RIGHT_BUTTON)) {EnableCursor();}
+        if (IsMouseButtonReleased(MOUSE_RIGHT_BUTTON)) { EnableCursor(); }
 
         if (IsKeyPressed(KEY_EQUAL)) timeScale = fminf(timeScale * 2.0f, 600.0f);
         if (IsKeyPressed(KEY_MINUS)) timeScale = fmaxf(timeScale * 0.5f, 0.25f);
 
-        if (IsKeyPressed(KEY_BACKSPACE)) {view_stars = !view_stars; can_move = !view_stars;} // toggle view stars
+        if (IsKeyPressed(KEY_BACKSPACE)) {view_stars = !view_stars; can_move = !view_stars; camera_rotate_around = !camera_rotate_around;} // toggle view stars
 
         if (IsKeyPressed(KEY_LEFT) && view_stars) {
             if (current_star_index-1>1){
@@ -407,7 +418,10 @@ int main() {
         if (CAMERA_SPEED <= 0) CAMERA_SPEED = 1;
 
         mouse = GetMouseDelta();
-        UpdateCameraPro(&cam, (Vector3){0.0f, 0.0f, 0.0f}, (Vector3){cam_rot.x * 0.05f, cam_rot.y * 0.05f, 0.0f}, 0.0f);
+        if (camera_rotate_around)
+            UpdateCameraPro(&cam, (Vector3){0.0f, 0.0f, 0.0f}, (Vector3){current_star->pos.x + cam_rot.x * 0.05f, current_star->pos.y + cam_rot.y * 0.05f, 0.0f}, 0.0f);
+        else
+            UpdateCameraPro(&cam, (Vector3){0.0f, 0.0f, 0.0f}, (Vector3){cam_rot.x * 0.05f, cam_rot.y * 0.05f, 0.0f}, 0.0f);
 
         Matrix  viewMat = GetCameraMatrix(cam);
         Vector3 camForward = { -viewMat.m2, -viewMat.m6, -viewMat.m10 };
@@ -422,7 +436,8 @@ int main() {
             cam.position = current_star->pos;
             cam.position.x += (current_star->size/2) * 23.85;
             cam.position.z += (current_star->size/2) * 23.85;
-            cam.target = current_star->pos;
+            // cam.target = current_star->pos;
+            // cam.target = Vector3Add(current_star->pos, {cam_rot.x, cam_rot.y, 0.0f});
         }
 
         for (size_t i = 0; i < stars.size() && lensCount < MAX_LENSES; i++) {
@@ -502,6 +517,21 @@ int main() {
                     }
                 }
             });
+        }
+
+        galacticCores.erase(
+            std::remove_if(galacticCores.begin(), galacticCores.end(),
+                [](BaseStar* core) { return !core || core->dead; }),
+            galacticCores.end()
+        );
+
+        // 2. Register any newly collapsed black holes so their gravity is felt universe-wide
+        for (BaseStar* star : stars) {
+            if (star && !star->dead && star->black_hole) {
+                if (std::find(galacticCores.begin(), galacticCores.end(), star) == galacticCores.end()) {
+                    galacticCores.push_back(star);
+                }
+            }
         }
 
         // ---- Render 3D scene to texture -----------------------------------
@@ -643,7 +673,7 @@ int main() {
                 if (!star || star->dead || star->black_hole) continue;
 
                 ChunkCoord starChunk = ChunkManager::WorldToChunk(star->pos);
-                bool isLoaded = (starChunk == camChunk) && (Vector3Distance(star->pos, cam.position) < view_out);
+                bool isLoaded = std::abs(starChunk.x - camChunk.x) <= renderChunks && std::abs(starChunk.y - camChunk.y) <= renderChunks && std::abs(starChunk.z - camChunk.z) <= renderChunks;
 
                 if (!isLoaded) {
                     Vector3 toStar = Vector3Subtract(star->pos, cam.position);

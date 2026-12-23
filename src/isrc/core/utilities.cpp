@@ -1,8 +1,7 @@
 #include <raylib.h>
 #include <vector>
 
-#include "../../include/types.h"
-#include "../../include/config.h"
+#include "../../include/core/utilities.h"
 
 extern SupernovaEffect supernovas[];
 extern std::vector<BaseStar*> stars;
@@ -197,6 +196,78 @@ void UpdateStarsGravity(std::vector<BaseStar*>& stars, std::vector<NeutronStar*>
     }
     for (auto* nebula : nebulas) {
         if (!nebula->dead) nebula->pos = Vector3Add(nebula->pos, Vector3Scale(nebula->velocity, dt));
+    }
+}
+
+Vector3 ComputeGravityAccel(Vector3 posA, Vector3 posB, float massB, float softeningSq) {
+    Vector3 diff = { posB.x - posA.x, posB.y - posA.y, posB.z - posA.z };
+    float distSq = diff.x * diff.x + diff.y * diff.y + diff.z * diff.z + softeningSq;
+    float invDist = 1.0f / std::sqrt(distSq);
+    float invDist3 = invDist * invDist * invDist;
+    float factor = GRAVITY_G * massB * invDist3;
+    return { diff.x * factor, diff.y * factor, diff.z * factor };
+}
+
+void UpdateStarsGravityChunked(std::vector<BaseStar*>& stars, std::vector<NeutronStar*>& nstars, const std::vector<BaseStar*>& galacticCores, ChunkManager& chunkManager, float dt){
+    auto applyGravityToBody = [&](auto* bodyA) {
+        if (!bodyA || bodyA->dead) return;
+
+        Vector3 totalAccel = { 0.0f, 0.0f, 0.0f };
+
+        // 1. Long-range pull from supermassive galaxy cores
+        for (BaseStar* core : galacticCores) {
+            if (!core || core->dead || (void*)core == (void*)bodyA) continue;
+            Vector3 a = ComputeGravityAccel(bodyA->pos, core->pos, core->mass);
+            totalAccel.x += a.x;
+            totalAccel.y += a.y;
+            totalAccel.z += a.z;
+        }
+
+        // 2. Short-range pull from local & adjacent chunks (3x3x3 neighborhood)
+        chunkManager.ForEachNearbyBody(bodyA->pos, 1, [&](SpatialBody& neighbor) {
+            std::visit([&](auto* bodyB) {
+                if (!bodyB || bodyB->dead || (void*)bodyB == (void*)bodyA) return;
+
+                // Skip if bodyB is already in galacticCores so we don't double-count its gravity
+                if constexpr (std::is_same_v<decltype(bodyB), BaseStar*>) {
+                    for (BaseStar* core : galacticCores) {
+                        if (bodyB == core) return;
+                    }
+                }
+
+                // Nebulae are diffuse gas clouds; skip unless you want them pulling stars
+                if constexpr (!std::is_same_v<decltype(bodyB), Nebula*>) {
+                    Vector3 a = ComputeGravityAccel(bodyA->pos, bodyB->pos, bodyB->mass);
+                    totalAccel.x += a.x;
+                    totalAccel.y += a.y;
+                    totalAccel.z += a.z;
+                }
+            }, neighbor);
+        });
+
+        // Symplectic Euler integration (stable for orbital mechanics)
+        bodyA->velocity.x += totalAccel.x * dt;
+        bodyA->velocity.y += totalAccel.y * dt;
+        bodyA->velocity.z += totalAccel.z * dt;
+    };
+
+    for (BaseStar* s : stars) applyGravityToBody(s);
+    for (NeutronStar* ns : nstars) applyGravityToBody(ns);
+
+    // Advance positions after all accelerations are computed
+    for (BaseStar* s : stars) {
+        if (s && !s->dead) {
+            s->pos.x += s->velocity.x * dt;
+            s->pos.y += s->velocity.y * dt;
+            s->pos.z += s->velocity.z * dt;
+        }
+    }
+    for (NeutronStar* ns : nstars) {
+        if (ns && !ns->dead) {
+            ns->pos.x += ns->velocity.x * dt;
+            ns->pos.y += ns->velocity.y * dt;
+            ns->pos.z += ns->velocity.z * dt;
+        }
     }
 }
 
@@ -518,7 +589,7 @@ void BuildGalaxy(std::vector<BaseStar*>& stars, std::vector<NeutronStar*>& nstar
         s->velocity = Vector3Add(drift, Vector3Scale(tangent, vCirc * random_float(0.9f, 1.05f)));
     }
 
-    for (int i = 0; i < int(fmod((double)count, 4.0f)); i++) {
+    for (int i = 0; i < count; i++) {
         Nebula* n     = nebulas[first + i];
         float     r     = random_float(GALAXY_R_MIN, GALAXY_R_MAX);
         float     theta = random_float(0.0f, 2.0f * PI);
