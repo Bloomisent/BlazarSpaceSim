@@ -305,11 +305,12 @@ int main() {
 
         const int steps = std::min((int)ceilf(dt / 0.016f), MAX_SUBSTEPS);
         const float subDt = dt / (float)steps;
-        chunkManager.UpdateBuckets(stars, nstars, nebulas);
 
         for (int i = 0; i < steps; i++) {
             UpdateStarsGravityChunked(stars, nstars, galacticCores, chunkManager, subDt);
         }
+
+        chunkManager.UpdateBuckets(stars, nstars, nebulas);
 
         int renderChunks = static_cast<int>(std::ceil((view_out * CHUNK_LOAD_MULTIPLIER) / CHUNK_SIZE));
 

@@ -154,17 +154,17 @@ void UpdateStarsGravity(std::vector<BaseStar*>& stars, std::vector<NeutronStar*>
         if (stars[i]->dead) continue;
 
         Vector3 accel = { 0, 0, 0 };
+        for (size_t j = 0; j < stars.size(); j++) {
+            if (i == j || stars[j]->dead) continue;
+            accel = Vector3Add(accel, GravityPull(stars[i]->pos, stars[j]->pos, stars[j]->mass));
+        }
         for (size_t j = 0; j < nstars.size(); j++) {
             if (nstars[j]->dead) continue;
             accel = Vector3Add(accel, GravityPull(stars[i]->pos, nstars[j]->pos, nstars[j]->mass));
         }
-        for (size_t j = 0; j < stars.size(); j++) {
+        for (size_t j = 0; j < nebulas.size(); j++) {
             if (nebulas[j]->dead) continue;
             accel = Vector3Add(accel, GravityPull(stars[i]->pos, nebulas[j]->pos, nebulas[j]->mass));
-        }
-        for (size_t j = 0; j < stars.size(); j++) {
-            if (i == j || stars[j]->dead) continue;
-            accel = Vector3Add(accel, GravityPull(stars[i]->pos, stars[j]->pos, stars[j]->mass));
         }
         stars[i]->velocity = Vector3Add(stars[i]->velocity, Vector3Scale(accel, dt));
     }
@@ -172,17 +172,35 @@ void UpdateStarsGravity(std::vector<BaseStar*>& stars, std::vector<NeutronStar*>
         if (nstars[i]->dead) continue;
 
         Vector3 accel = { 0.0f, 0.0f, 0.0f };
+        for (size_t j = 0; j < nstars.size(); j++) {
+            if (i == j || nstars[j]->dead) continue;
+            accel = Vector3Add(accel, GravityPull(nstars[i]->pos, nstars[j]->pos, nstars[j]->mass));
+        }
         for (size_t j = 0; j < stars.size(); j++) {
             if (stars[j]->dead) continue;
             accel = Vector3Add(accel, GravityPull(nstars[i]->pos, stars[j]->pos, stars[j]->mass));
         }
-        for (size_t j = 0; j < nstars.size(); j++) {
+        for (size_t j = 0; j < nebulas.size(); j++) {
             if (nebulas[j]->dead) continue;
             accel = Vector3Add(accel, GravityPull(nstars[i]->pos, nebulas[j]->pos, nebulas[j]->mass));
         }
+        nstars[i]->velocity = Vector3Add(nstars[i]->velocity, Vector3Scale(accel, dt));
+    }
+    for (size_t i = 0; i < nebulas.size(); i++) {
+        if (nebulas[i]->dead) continue;
+
+        Vector3 accel = { 0.0f, 0.0f, 0.0f };
+        for (size_t j = 0; j < nebulas.size(); j++) {
+            if (i == j || nebulas[j]->dead) continue;
+            accel = Vector3Add(accel, GravityPull(nebulas[i]->pos, nebulas[j]->pos, nebulas[j]->mass));
+        }
+        for (size_t j = 0; j < stars.size(); j++) {
+            if (stars[j]->dead) continue;
+            accel = Vector3Add(accel, GravityPull(nebulas[i]->pos, stars[j]->pos, stars[j]->mass));
+        }
         for (size_t j = 0; j < nstars.size(); j++) {
-            if (i == j || nstars[j]->dead) continue;
-            accel = Vector3Add(accel, GravityPull(nstars[i]->pos, nstars[j]->pos, nstars[j]->mass));
+            if (nstars[j]->dead) continue;
+            accel = Vector3Add(accel, GravityPull(nebulas[i]->pos, nstars[j]->pos, nstars[j]->mass));
         }
         nstars[i]->velocity = Vector3Add(nstars[i]->velocity, Vector3Scale(accel, dt));
     }
@@ -286,7 +304,7 @@ bool EnterPhase(BaseStar* star, int phase, float massScale) {
 
 void EvolveStar(BaseStar* star, Color paleYellow) {
     if (star->black_hole) return;
-    const bool massive = star->original_mass >= (STAR_MAX_SIZE * 0.65f) * 10.0f;
+    const bool massive = star->original_mass >= (STAR_MAX_SIZE * 0.65f) * 155.0f;
 
     if (massive) {
         if (star->age >= 100000) {
@@ -483,6 +501,9 @@ void MergeStars(BaseStar* a, NeutronStar* b) {
     } else {
         Star_System* from = a->system;
         if (from != nullptr) {
+            for (auto x : from->planets) delete x;
+            for (auto x : from->moons) delete x;
+            for (auto x : from->asteroids) delete x;
             from->planets.clear();
             from->moons.clear();
             from->asteroids.clear();
