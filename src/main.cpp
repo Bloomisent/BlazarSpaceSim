@@ -88,11 +88,14 @@ int main() {
     // ------------------------------------------------------------------------
     //
     // Star Texture
-    Image img = GenImageCellular(512, 512, 512);
+    Image img = GenImageCellular(512, 512, 64);
     Texture2D* x = (Texture2D*)malloc(1 * sizeof(Texture2D));
     *x = LoadTextureFromImage(img);
-
     UnloadImage(img);
+
+    Model unitSphere = LoadModelFromMesh(GenMeshSphere(1.0f, 32, 32));
+    SetTextureFilter(*x, TEXTURE_FILTER_BILINEAR);
+
     for (int s = 0; s < STAR_LIMIT; s++) {
         char  temp_name[16];
         float size;
@@ -544,14 +547,8 @@ int main() {
                 if (auto* starPtr = std::get_if<BaseStar*>(&body)) {
                     BaseStar* star = *starPtr;
                     if (!star->dead && !star->black_hole) {
-                        //DrawSphereEx(star->pos, star->size, 16, 16, star->color);
-                        Mesh sphereMesh = GenMeshSphere(1.0f, 32, 32);
-                        Model sphereModel = LoadModelFromMesh(sphereMesh);
-
-                        Texture2D* texture = star->texture;
-                        SetTextureFilter(*texture, TEXTURE_FILTER_BILINEAR);
-                        sphereModel.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture = *texture;
-                        DrawModel(sphereModel, star->pos, star->size, star->color);
+                        unitSphere.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture = *star->texture;
+                        DrawModel(unitSphere, star->pos, star->size, star->color);
                     }
                     if (star->system != nullptr) {
                         for (Planet* p : star->system->planets) {
@@ -728,10 +725,16 @@ int main() {
 
     delete body;
 
+    UnloadTexture(*x);
+    UnloadModel(unitSphere);
+
     UnloadTexture(starlight);
     UnloadRenderTexture(target);
     UnloadRenderTexture(previewRT);
     UnloadShader(lensingShader);
+
+    free(x);
+
     CloseTweenService();
     CloseWindow();
     return 0;
