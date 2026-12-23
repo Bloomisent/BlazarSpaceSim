@@ -18,8 +18,7 @@ public:
     void UpdateBuckets(const std::vector<BaseStar*>& stars, const std::vector<NeutronStar*>& nstars, const std::vector<Nebula*>& nebulas);
     template <typename Func>
     void ForEachNearbyBody(Vector3 centerPos, int maxRadius, Func&& callback) {
-        // Only use 3D grid neighbor search for tiny radii (like collisions where radius == 1 chunk)
-        int chunkRadius = static_cast<int>(std::ceil(maxRadius / CHUNK_SIZE));
+        int chunkRadius = static_cast<int>(std::ceil(static_cast<float>(maxRadius) / static_cast<float>(CHUNK_SIZE)));
 
         if (chunkRadius <= 2) {
             ChunkCoord center = WorldToChunk(centerPos);
@@ -36,8 +35,8 @@ public:
             return;
         }
 
-        // For large render/label distances, iterate ONLY over non-empty chunks!
-        const float paddedDistSq = (maxRadius + CHUNK_SIZE) * (maxRadius + CHUNK_SIZE);
+        const float paddedRadius = static_cast<float>(maxRadius) + CHUNK_SIZE;
+        const float paddedDistSq = paddedRadius * paddedRadius;
         for (auto& [coord, chunk] : chunks) {
             if (chunk.bodies.empty()) continue;
 

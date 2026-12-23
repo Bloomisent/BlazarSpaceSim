@@ -69,6 +69,13 @@ int main() {
     cam.projection = CAMERA_PERSPECTIVE;
 
     bool camera_rotate_around = false;
+    float starOrbitYaw = PI / 4.0f;
+    float starOrbitPitch = 0.25f;
+    float starOrbitDistance = 100.0f;
+
+    constexpr float ORBIT_SENSITIVITY = 0.005f;
+    constexpr float MIN_ORBIT_PITCH = -1.5f;
+    constexpr float MAX_ORBIT_PITCH = 1.5f;
 
     //DisableCursor();
     SetTargetFPS(60);
@@ -235,6 +242,7 @@ int main() {
 
     int current_star_index = 1; // 0 is root
     BaseStar* current_star = stars[current_star_index];
+    BaseStar* cam_viewed_star = nullptr;
 
     bool can_move = true;
 
@@ -315,14 +323,7 @@ int main() {
 
         while (accumulator >= dt && steps < MAX_SUBSTEPS) { // physics updater
             chunkManager.UpdateBuckets(stars, nstars, nebulas);
-
-            UpdateStarsGravityChunked(
-                stars,
-                nstars,
-                galacticCores,
-                chunkManager,
-                static_cast<float>(dt)
-            );
+            UpdateStarsGravityChunked(stars, nstars, galacticCores, chunkManager, static_cast<float>(dt));
 
             // note: other physics updaters can go here
 
@@ -334,13 +335,10 @@ int main() {
             accumulator = std::fmod(accumulator, dt);
         }
 
-        int renderChunks = static_cast<int>(std::ceil((view_out * CHUNK_LOAD_MULTIPLIER) / CHUNK_SIZE));
-
-        // --- Previews -------------------------------------------------------
+        int renderChunks = static_cast<int>(std::ceil((view_out * CHUNK_LOAD_MULTIPLIER) / static_cast<float>(CHUNK_SIZE)));
 
         preview_body_rotation += 20.0f * GetFrameTime();
 
-        // render the 3D planet into the offscreen texture
         BeginTextureMode(previewRT);
             ClearBackground(BLACK);
             BeginMode3D(previewCam);
@@ -388,7 +386,20 @@ int main() {
         if (IsKeyPressed(KEY_EQUAL)) timeScale = fminf(timeScale * 2.0f, 600.0f);
         if (IsKeyPressed(KEY_MINUS)) timeScale = fmaxf(timeScale * 0.5f, 0.25f);
 
-        if (IsKeyPressed(KEY_BACKSPACE)) {view_stars = !view_stars; can_move = !view_stars; camera_rotate_around = !camera_rotate_around;} // toggle view stars
+        if (IsKeyPressed(KEY_BACKSPACE)) {
+            view_stars = !view_stars;
+            can_move = !view_stars;
+
+            if (view_stars && current_star) {
+                starOrbitYaw = PI / 4.0f;
+                starOrbitPitch = 0.25f;
+
+                starOrbitDistance = std::max(
+                    current_star->size * 17.0f,
+                    20.0f
+                );
+            }
+        }
 
         if (IsKeyPressed(KEY_LEFT) && view_stars) {
             if (current_star_index-1>1){
@@ -449,11 +460,56 @@ int main() {
 
         if (CAMERA_SPEED <= 0) CAMERA_SPEED = 1;
 
+        if (view_stars && current_star && !current_star->dead) {
+
+            // Only reposition when entering star view or changing stars.
+            if (cam_viewed_star != current_star) {
+                cam.position = current_star->pos;
+                cam.position.x += (current_star->size / 2) * 23.85f;
+                cam.position.z += (current_star->size / 2) * 23.85f;
+
+                cam_viewed_star = current_star;
+            }
+
+            cam.target = current_star->pos;
+
+        } else {
+            cam_viewed_star = nullptr;
+        }
+
+        // ---- Camera rotation --------------------------------------------
+
         mouse = GetMouseDelta();
-        if (camera_rotate_around)
-            UpdateCameraPro(&cam, (Vector3){0.0f, 0.0f, 0.0f}, (Vector3){current_star->pos.x + cam_rot.x * 0.05f, current_star->pos.y + cam_rot.y * 0.05f, 0.0f}, 0.0f);
-        else
-            UpdateCameraPro(&cam, (Vector3){0.0f, 0.0f, 0.0f}, (Vector3){cam_rot.x * 0.05f, cam_rot.y * 0.05f, 0.0f}, 0.0f);
+        if (camera_rotate_around && view_stars && current_star && !current_star->dead) {
+
+            if (IsMouseButtonDown(MOUSE_RIGHT_BUTTON)) {
+                Vector3 offset = Vector3Subtract(cam.position, current_star->pos);
+                offset = Vector3RotateByAxisAngle(
+                    offset,
+                    { 0.0f, 1.0f, 0.0f },
+                    -cam_rot.x * 0.005f
+                );
+                Vector3 forward = Vector3Normalize(Vector3Negate(offset));
+                Vector3 right = Vector3Normalize(
+                    Vector3CrossProduct(forward, cam.up)
+                );
+                offset = Vector3RotateByAxisAngle(
+                    offset,
+                    right,
+                    cam_rot.y * 0.005f
+                );
+                cam.position = Vector3Add(current_star->pos, offset);
+            }
+            cam.target = current_star->pos;
+
+        } else {
+            UpdateCameraPro(
+                &cam,
+                (Vector3){ 0.0f, 0.0f, 0.0f },
+                (Vector3){ cam_rot.x * 0.05f, cam_rot.y * 0.05f, 0.0f },
+                0.0f
+            );
+        }
 
         Matrix  viewMat = GetCameraMatrix(cam);
         Vector3 camForward = { -viewMat.m2, -viewMat.m6, -viewMat.m10 };
@@ -463,14 +519,6 @@ int main() {
         float lensRadius[MAX_LENSES];
         int lensBehind[MAX_LENSES];
         int lensCount = 0;
-
-        if (view_stars) {
-            cam.position = current_star->pos;
-            cam.position.x += (current_star->size/2) * 23.85;
-            cam.position.z += (current_star->size/2) * 23.85;
-            // cam.target = current_star->pos;
-            // cam.target = Vector3Add(current_star->pos, {cam_rot.x, cam_rot.y, 0.0f});
-        }
 
         for (size_t i = 0; i < stars.size() && lensCount < MAX_LENSES; i++) {
             BaseStar* s = stars[i];
@@ -483,7 +531,7 @@ int main() {
 
             lensScreenPos[lensCount] = { screenPos.x / (float)SCREEN_WIDTH,
                                          1.0f - (screenPos.y / (float)SCREEN_HEIGHT) };
-            lensRadius[lensCount]    = (s->size / distToCam) * 1.6f;
+            lensRadius[lensCount]    = (s->size / distToCam) * 0.87f;
             lensBehind[lensCount]    = (Vector3DotProduct(camToBh, camForward) <= 0.0f) ? 1 : 0;
             lensCount++;
         }
@@ -568,7 +616,7 @@ int main() {
             BeginMode3D(cam);
 
             // 1. Solid bodies (only in nearby chunks)
-            chunkManager.ForEachNearbyBody(cam.position, renderChunks, [&](SpatialBody& body) {
+            chunkManager.ForEachNearbyBody(cam.position, renderChunks * CHUNK_SIZE, [&](SpatialBody& body) {
                 if (auto* starPtr = std::get_if<BaseStar*>(&body)) {
                     BaseStar* star = *starPtr;
                     if (!star->dead && !star->black_hole) {
@@ -604,7 +652,7 @@ int main() {
 
             // 2. Additive glow pass (halos, supernovas, flares)
             rlSetBlendMode(BLEND_ADDITIVE);
-            chunkManager.ForEachNearbyBody(cam.position, renderChunks, [&](SpatialBody& body) {
+            chunkManager.ForEachNearbyBody(cam.position, renderChunks * CHUNK_SIZE, [&](SpatialBody& body) {
                 if (auto* starPtr = std::get_if<BaseStar*>(&body)) {
                     BaseStar* star = *starPtr;
                     if (star->dead) return;
@@ -624,7 +672,7 @@ int main() {
 
             // 3. Black hole horizons & neutron star beams
             rlSetBlendMode(BLEND_ALPHA);
-            chunkManager.ForEachNearbyBody(cam.position, renderChunks, [&](SpatialBody& body) {
+            chunkManager.ForEachNearbyBody(cam.position, renderChunks * CHUNK_SIZE, [&](SpatialBody& body) {
                 if (auto* starPtr = std::get_if<BaseStar*>(&body)) {
                     BaseStar* star = *starPtr;
                     if (!star->dead && star->black_hole) {
@@ -672,7 +720,7 @@ int main() {
             EndShaderMode();
 
             // Labels
-            chunkManager.ForEachNearbyBody(cam.position, renderChunks, [&](SpatialBody& body) {
+            chunkManager.ForEachNearbyBody(cam.position, renderChunks * CHUNK_SIZE, [&](SpatialBody& body) {
                 if (auto* starPtr = std::get_if<BaseStar*>(&body)) {
                     BaseStar* star = *starPtr;
                     if (star->dead) return;

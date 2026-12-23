@@ -1,2 +1,2 @@
 @echo off
-.\build\SpaceSim.exe
+.\build\BlazarSpaceSimulator.exe
