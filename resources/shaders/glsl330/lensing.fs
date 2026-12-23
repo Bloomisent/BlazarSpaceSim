@@ -41,7 +41,11 @@ void main()
         }
 
         // Accumulate this lens's contribution to the total distortion
-        float factor = lensingStrength / (dist - lensRadius[i] + 0.005);
+        float distanceFromHorizon = max(dist - lensRadius[i], 0.0);
+
+        float falloff = exp(-distanceFromHorizon * 12.0);
+        float factor = lensingStrength * falloff;
+
         totalOffset += normalize(delta) * factor / aspectCorrection;
     }
 

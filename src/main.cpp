@@ -461,18 +461,13 @@ int main() {
         if (CAMERA_SPEED <= 0) CAMERA_SPEED = 1;
 
         if (view_stars && current_star && !current_star->dead) {
+            if (cam_viewed_star != current_star) cam_viewed_star = current_star;
 
-            // Only reposition when entering star view or changing stars.
-            if (cam_viewed_star != current_star) {
-                cam.position = current_star->pos;
-                cam.position.x += (current_star->size / 2) * 23.85f;
-                cam.position.z += (current_star->size / 2) * 23.85f;
-
-                cam_viewed_star = current_star;
-            }
+            cam.position = current_star->pos;
+            cam.position.x += (current_star->size / 2) * 23.85f;
+            cam.position.z += (current_star->size / 2) * 23.85f;
 
             cam.target = current_star->pos;
-
         } else {
             cam_viewed_star = nullptr;
         }
@@ -526,14 +521,20 @@ int main() {
 
             Vector3 camToBh   = Vector3Subtract(s->pos, cam.position);
             if (sqrt((camToBh.x*camToBh.x)+(camToBh.y*camToBh.y)+(camToBh.z*camToBh.z)) > view_out) continue;
-            Vector2 screenPos = GetWorldToScreen(s->pos, cam);
-            float   distToCam = fmaxf(Vector3Distance(s->pos, cam.position), 1.0f);
 
-            lensScreenPos[lensCount] = { screenPos.x / (float)SCREEN_WIDTH,
-                                         1.0f - (screenPos.y / (float)SCREEN_HEIGHT) };
-            lensRadius[lensCount]    = (s->size / distToCam) * 0.87f;
-            lensBehind[lensCount]    = (Vector3DotProduct(camToBh, camForward) <= 0.0f) ? 1 : 0;
-            lensCount++;
+            if (Vector3DotProduct(camToBh, camForward) <= 0.0f) continue;
+
+            Vector2 screenPos = GetWorldToScreen(s->pos, cam);
+            Vector3 radiusPoint = Vector3Add(s->pos, Vector3Scale(Vector3Normalize(cam.up), s->size));
+
+            Vector2 screenRadius = GetWorldToScreen(radiusPoint, cam);
+            float projectedRadius = Vector2Distance(screenPos, screenRadius) / SCREEN_HEIGHT;
+
+            lensScreenPos[lensCount] = {
+                screenPos.x / (float)SCREEN_WIDTH,
+                1.0f - screenPos.y / (float)SCREEN_HEIGHT
+            };
+            lensRadius[lensCount] = projectedRadius;
         }
 
         SetShaderValueV(lensingShader, lensPosLoc,    lensScreenPos, SHADER_UNIFORM_VEC2,  lensCount);
