@@ -275,9 +275,6 @@ int main() {
             0
         );
 
-        bool complete = rlFramebufferComplete(target.id);
-        TraceLog(LOG_INFO, "Framebuffer complete after attachments: %d", complete);
-
         rlFramebufferAttach(
             target.id,
             target.depth.id,
@@ -285,6 +282,9 @@ int main() {
             RL_ATTACHMENT_TEXTURE2D,
             0
         );
+
+        bool complete = rlFramebufferComplete(target.id);
+        TraceLog(LOG_INFO, "Framebuffer complete after attachments: %d", complete);
 
         TraceLog(LOG_INFO, "Depth texture ID: %u", target.depth.id);
 
@@ -686,6 +686,7 @@ int main() {
         // ---- Render 3D scene to texture -----------------------------------
         BeginTextureMode(target);
             ClearBackground(BLACK);
+            rlEnableDepthMask();
             BeginMode3D(cam);
 
             // 1. Solid bodies (only in nearby chunks)

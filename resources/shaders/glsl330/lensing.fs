@@ -23,8 +23,7 @@ uniform float farPlane;
 
 out vec4 finalColor;
 
-float LinearizeDepth(float depth)
-{
+float LinearizeDepth(float depth){
     float z = depth * 2.0 - 1.0;
 
     return (2.0 * nearPlane * farPlane) /
@@ -32,8 +31,7 @@ float LinearizeDepth(float depth)
             z * (farPlane - nearPlane));
 }
 
-void main()
-{
+void main() {
     vec2 aspectCorrection = vec2(aspectRatio, 1.0);
 
     // Depth of the object currently occupying this pixel.
@@ -48,14 +46,8 @@ void main()
     for (int i = 0; i < MAX_LENSES; i++)
         affectedByLens[i] = false;
 
-    for (int i = 0; i < lensCount; i++)
-    {
-        if (isBehindCamera[i] == 1 ||
-            lensScreenPos[i].x < -0.5 ||
-            lensScreenPos[i].x > 1.5 ||
-            lensScreenPos[i].y < -0.5 ||
-            lensScreenPos[i].y > 1.5)
-        {
+    for (int i = 0; i < lensCount; i++) {
+        if (isBehindCamera[i] == 1 || lensScreenPos[i].x < -0.5 || lensScreenPos[i].x > 1.5 || lensScreenPos[i].y < -0.5 || lensScreenPos[i].y > 1.5){
             continue;
         }
 
@@ -65,8 +57,7 @@ void main()
         if (originalDepth + epsilon < lensViewDepth[i])
             continue;
 
-        vec2 delta =
-            (fragTexCoord - lensScreenPos[i]) * aspectCorrection;
+        vec2 delta = (fragTexCoord - lensScreenPos[i]) * aspectCorrection;
 
         float dist = length(delta);
 
@@ -84,8 +75,7 @@ void main()
 
         float factor = lensingStrength * falloff;
 
-        totalOffset +=
-            normalize(delta) * factor / aspectCorrection;
+        totalOffset += normalize(delta) * factor / aspectCorrection;
 
         affectedByLens[i] = true;
     }
@@ -116,6 +106,5 @@ void main()
         }
     }
 
-    float depth = texture(depthTexture, fragTexCoord).r;
-    finalColor = vec4(vec3(depth), 1.0);
+    finalColor = texture(texture0, fragTexCoord) * fragColor;
 }
