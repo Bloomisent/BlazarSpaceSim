@@ -241,11 +241,6 @@ int main() {
     if (target.id > 0) {
         rlEnableFramebuffer(target.id);
 
-        unsigned int status = rlFramebufferComplete(target.id);
-        TraceLog(LOG_INFO, "Framebuffer complete: %u", status);
-
-        rlDisableFramebuffer();
-
         // Colour attachment
         target.texture.id = rlLoadTexture(
             nullptr,
@@ -280,6 +275,9 @@ int main() {
             0
         );
 
+        bool complete = rlFramebufferComplete(target.id);
+        TraceLog(LOG_INFO, "Framebuffer complete after attachments: %d", complete);
+
         rlFramebufferAttach(
             target.id,
             target.depth.id,
@@ -287,6 +285,8 @@ int main() {
             RL_ATTACHMENT_TEXTURE2D,
             0
         );
+
+        TraceLog(LOG_INFO, "Depth texture ID: %u", target.depth.id);
 
         if (!rlFramebufferComplete(target.id)) TraceLog(LOG_ERROR, "Depth framebuffer creation failed");
         rlDisableFramebuffer();
@@ -784,14 +784,21 @@ int main() {
             rlSetBlendMode(BLEND_ALPHA);
             EndMode3D();
         EndTextureMode();
-        SetShaderValueTexture(lensingShader, depthLoc, target.depth);
 
         // ---- Composite to screen through lensing shader -------------------
         BeginDrawing();
             ClearBackground(BLACK);
 
             BeginShaderMode(lensingShader);
-                DrawTextureRec(target.texture, { 0, 0, (float)target.texture.width, (float)-target.texture.height }, { 0, 0 }, WHITE);
+                SetShaderValueTexture(lensingShader, depthLoc, target.depth);
+
+                DrawTextureRec(
+                    target.texture,
+                    { 0, 0, (float)target.texture.width, (float)-target.texture.height },
+                    { 0, 0 },
+                    WHITE
+                );
+
             EndShaderMode();
 
             // Labels
