@@ -279,7 +279,7 @@ int main() {
 
     body->basicProps = {
         { "Name",           body->name.c_str(),       "",    true,  true }, // locked feature, change in the future
-        { "Mass",            body->mass.c_str(),  "Solar Masses",    true,  true }, // locked feature, change in the future
+        { "Mass",            body->mass.c_str(),  "Suns",    true,  true }, // locked feature, change in the future
         { "Radius",        body->radius.c_str(),  "km",      true,  true }, // locked feature, change in the future
 //      { "Density",             "5.51",  "g/cm3",   true,  true }, // (not gonna implement for now) locked feature, change in the future
         { "Age",              body->age.c_str(),  "G years", true,  true }, // locked feature, change in the future
@@ -297,7 +297,8 @@ int main() {
         { "Jupiter",      2, 0, {}, {  70, 130, 220, 255 }, false },
         { "Sun",          1, 0, {}, { 255, 200,  60, 255 }, false }
     };
-    Rectangle objectStoreBounds = (Rectangle){ 0, SCREEN_HEIGHT-325.0f, SCREEN_WIDTH-295.0f, 325.0f };
+    Rectangle inspectorBounds = (Rectangle){ SCREEN_WIDTH-350, 0, 350, SCREEN_HEIGHT };
+    Rectangle objectStoreBounds = (Rectangle){ 0, SCREEN_HEIGHT-325.0f, SCREEN_WIDTH-inspectorBounds.width, 325.0f };
 
     float preview_body_rotation = 0.0f;
 
@@ -420,7 +421,7 @@ int main() {
 
                 body->basicProps = {
                     { "Name",           body->name.c_str(),     "",        true, true },
-                    { "Mass",           body->mass.c_str(),     "Solar Masses",    true, true },
+                    { "Mass",           body->mass.c_str(),     "Suns",    true, true },
                     { "Radius",         body->radius.c_str(),   "km",      true, true },
                     { "Age",            body->age.c_str(),      "G years", true, true },
                     { "Total Velocity", body->velocity.c_str(), "km/s",    true, true }
@@ -445,7 +446,7 @@ int main() {
 
                 body->basicProps = {
                     { "Name",           body->name.c_str(),     "",        true, true },
-                    { "Mass",           body->mass.c_str(),     "Solar Masses",    true, true },
+                    { "Mass",           body->mass.c_str(),     "Suns",    true, true },
                     { "Radius",         body->radius.c_str(),   "km",      true, true },
                     { "Age",            body->age.c_str(),      "G years", true, true },
                     { "Total Velocity", body->velocity.c_str(), "km/s",    true, true }
@@ -774,7 +775,7 @@ int main() {
                 }
             }
 
-            inspector.Draw((Rectangle){ SCREEN_WIDTH-295, 0, 295, SCREEN_HEIGHT }, *body, &previewRT);
+            inspector.Draw(inspectorBounds, *body, &previewRT);
             store.Draw(objectStoreBounds, presets);
 
             DrawFPS(10, 10);
