@@ -267,8 +267,8 @@ int main() {
 
     BodyData* body = new BodyData();
     body->name = std::string(current_star->name);
-    body->mass = std::to_string(current_star->mass);
-    body->radius = std::to_string(current_star->size / 2);
+    body->mass = std::to_string(current_star->mass/20000);
+    body->radius = std::to_string(current_star->size);
     body->age = std::to_string(current_star->age/10000);
 
     Vector3 vel = current_star->velocity;
@@ -280,7 +280,7 @@ int main() {
     body->basicProps = {
         { "Name",           body->name.c_str(),       "",    true,  true }, // locked feature, change in the future
         { "Mass",            body->mass.c_str(),  "Suns",    true,  true }, // locked feature, change in the future
-        { "Radius",        body->radius.c_str(),  "km",      true,  true }, // locked feature, change in the future
+        { "Radius",        body->radius.c_str(),  "Suns",      true,  true }, // locked feature, change in the future
 //      { "Density",             "5.51",  "g/cm3",   true,  true }, // (not gonna implement for now) locked feature, change in the future
         { "Age",              body->age.c_str(),  "G years", true,  true }, // locked feature, change in the future
         { "Total Velocity", body->velocity.c_str(),  "km/s", true,  true } // locked feature, change in the future
@@ -411,7 +411,7 @@ int main() {
                 body->subtitle = type;
 
                 body->name = std::string(current_star->name);
-                body->mass = std::to_string(current_star->mass/1000);
+                body->mass = std::to_string(current_star->mass/20000);
                 body->radius = std::to_string(current_star->size);
                 body->age = std::to_string(current_star->age/10000);
 
@@ -422,7 +422,7 @@ int main() {
                 body->basicProps = {
                     { "Name",           body->name.c_str(),     "",        true, true },
                     { "Mass",           body->mass.c_str(),     "Suns",    true, true },
-                    { "Radius",         body->radius.c_str(),   "km",      true, true },
+                    { "Radius",         body->radius.c_str(),   "Suns",      true, true },
                     { "Age",            body->age.c_str(),      "G years", true, true },
                     { "Total Velocity", body->velocity.c_str(), "km/s",    true, true }
                 };
@@ -436,7 +436,7 @@ int main() {
                 current_star = stars[current_star_index];
 
                 body->name = std::string(current_star->name);
-                body->mass = std::to_string(current_star->mass/1000);
+                body->mass = std::to_string(current_star->mass/20000);
                 body->radius = std::to_string(current_star->size);
                 body->age = std::to_string(current_star->age/10000);
 
@@ -447,7 +447,7 @@ int main() {
                 body->basicProps = {
                     { "Name",           body->name.c_str(),     "",        true, true },
                     { "Mass",           body->mass.c_str(),     "Suns",    true, true },
-                    { "Radius",         body->radius.c_str(),   "km",      true, true },
+                    { "Radius",         body->radius.c_str(),   "Suns",      true, true },
                     { "Age",            body->age.c_str(),      "G years", true, true },
                     { "Total Velocity", body->velocity.c_str(), "km/s",    true, true }
                 };
@@ -525,10 +525,20 @@ int main() {
             Vector2 screenPos = GetWorldToScreen(s->pos, cam);
             float   distToCam = fmaxf(Vector3Distance(s->pos, cam.position), 1.0f);
 
+            float fovRadians = cam.fovy * DEG2RAD;
+
             lensScreenPos[lensCount] = { screenPos.x / (float)SCREEN_WIDTH,
                                          1.0f - (screenPos.y / (float)SCREEN_HEIGHT) };
-            lensRadius[lensCount]    = (s->size / distToCam) * 0.87f;
-            lensBehind[lensCount]    = (Vector3DotProduct(camToBh, camForward) <= 0.0f) ? 1 : 0;
+            lensRadius[lensCount] = (s->size / (distToCam * tanf(fovRadians * 0.5f))) * 0.5f;
+            lensBehind[lensCount] = (Vector3DotProduct(camToBh, camForward) <= 0.0f) ? 1 : 0;
+
+            TraceLog(LOG_INFO,
+                "BH size: %.2f | Distance: %.2f | Radius: %.6f | FOV: %.2f",
+                s->size,
+                distToCam,
+                lensRadius[lensCount],
+                cam.fovy
+            );
             lensCount++;
         }
 
@@ -536,6 +546,15 @@ int main() {
         SetShaderValueV(lensingShader, lensRadiusLoc, lensRadius,    SHADER_UNIFORM_FLOAT, lensCount);
         SetShaderValueV(lensingShader, behindCamLoc,  lensBehind,    SHADER_UNIFORM_INT,   lensCount);
         SetShaderValue(lensingShader, lensCountLoc,  &lensCount,    SHADER_UNIFORM_INT);
+
+        if (lensCount > 0) {
+            TraceLog(LOG_INFO,
+                "Lenses: %d | Radius: %.6f | Behind: %d",
+                lensCount,
+                lensRadius[0],
+                lensBehind[0]
+            );
+        }
 
         // ---- Age, evolve and orbit every system ---------------------------
         for (int i = 0; i < STAR_LIMIT; i++) {
