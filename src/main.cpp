@@ -222,6 +222,7 @@ int main() {
     Shader lensingShader = LoadShader(0, "resources/shaders/glsl330/lensing.fs");
 
     int lensPosLoc = GetShaderLocation(lensingShader, "lensScreenPos");
+    int depthLoc = GetShaderLocation(lensingShader, "depthTexture");
     int lensRadiusLoc = GetShaderLocation(lensingShader, "lensRadius");
     int behindCamLoc = GetShaderLocation(lensingShader, "isBehindCamera");
     int lensCountLoc = GetShaderLocation(lensingShader, "lensCount");
@@ -233,7 +234,66 @@ int main() {
     SetShaderValue(lensingShader, strengthLoc, &lensingStrength, SHADER_UNIFORM_FLOAT);
     SetShaderValue(lensingShader, aspectLoc,   &aspectRatio,     SHADER_UNIFORM_FLOAT);
 
-    RenderTexture2D target = LoadRenderTexture(SCREEN_WIDTH, SCREEN_HEIGHT);
+    RenderTexture2D target = { 0 };
+
+    target.id = rlLoadFramebuffer();
+
+    if (target.id > 0) {
+        rlEnableFramebuffer(target.id);
+
+        unsigned int status = rlFramebufferComplete(target.id);
+        TraceLog(LOG_INFO, "Framebuffer complete: %u", status);
+
+        rlDisableFramebuffer();
+
+        // Colour attachment
+        target.texture.id = rlLoadTexture(
+            nullptr,
+            SCREEN_WIDTH,
+            SCREEN_HEIGHT,
+            PIXELFORMAT_UNCOMPRESSED_R8G8B8A8,
+            1
+        );
+
+        target.texture.width = SCREEN_WIDTH;
+        target.texture.height = SCREEN_HEIGHT;
+        target.texture.format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
+        target.texture.mipmaps = 1;
+
+        // Sampleable depth attachment (false = use a texture, not renderbuffer)
+        target.depth.id = rlLoadTextureDepth(
+            SCREEN_WIDTH,
+            SCREEN_HEIGHT,
+            false
+        );
+
+        target.depth.width = SCREEN_WIDTH;
+        target.depth.height = SCREEN_HEIGHT;
+        target.depth.format = 19;
+        target.depth.mipmaps = 1;
+
+        rlFramebufferAttach(
+            target.id,
+            target.texture.id,
+            RL_ATTACHMENT_COLOR_CHANNEL0,
+            RL_ATTACHMENT_TEXTURE2D,
+            0
+        );
+
+        rlFramebufferAttach(
+            target.id,
+            target.depth.id,
+            RL_ATTACHMENT_DEPTH,
+            RL_ATTACHMENT_TEXTURE2D,
+            0
+        );
+
+        if (!rlFramebufferComplete(target.id)) TraceLog(LOG_ERROR, "Depth framebuffer creation failed");
+        rlDisableFramebuffer();
+    }
+
+    TraceLog(LOG_INFO, "Depth texture ID: %u", target.depth.id);
+    TraceLog(LOG_INFO, "Depth texture dimensions: %dx%d", target.depth.width, target.depth.height);
 
     static float timeScale = 1.0f;
     static float totalTime = 0.0f;
@@ -514,6 +574,7 @@ int main() {
         Vector2 lensScreenPos[MAX_LENSES];
         float lensRadius[MAX_LENSES];
         int lensBehind[MAX_LENSES];
+        float lensViewDepth[MAX_LENSES];
         int lensCount = 0;
 
         for (size_t i = 0; i < stars.size() && lensCount < MAX_LENSES; i++) {
@@ -527,34 +588,31 @@ int main() {
 
             float fovRadians = cam.fovy * DEG2RAD;
 
+            lensViewDepth[lensCount] = Vector3DotProduct(camToBh, camForward);
+
             lensScreenPos[lensCount] = { screenPos.x / (float)SCREEN_WIDTH,
                                          1.0f - (screenPos.y / (float)SCREEN_HEIGHT) };
             lensRadius[lensCount] = (s->size / (distToCam * tanf(fovRadians * 0.5f))) * 0.5f;
             lensBehind[lensCount] = (Vector3DotProduct(camToBh, camForward) <= 0.0f) ? 1 : 0;
-
-            TraceLog(LOG_INFO,
-                "BH size: %.2f | Distance: %.2f | Radius: %.6f | FOV: %.2f",
-                s->size,
-                distToCam,
-                lensRadius[lensCount],
-                cam.fovy
-            );
             lensCount++;
         }
 
-        SetShaderValueV(lensingShader, lensPosLoc,    lensScreenPos, SHADER_UNIFORM_VEC2,  lensCount);
-        SetShaderValueV(lensingShader, lensRadiusLoc, lensRadius,    SHADER_UNIFORM_FLOAT, lensCount);
-        SetShaderValueV(lensingShader, behindCamLoc,  lensBehind,    SHADER_UNIFORM_INT,   lensCount);
-        SetShaderValue(lensingShader, lensCountLoc,  &lensCount,    SHADER_UNIFORM_INT);
+        int depthLoc = GetShaderLocation(lensingShader, "depthTexture");
+        int nearLoc = GetShaderLocation(lensingShader, "nearPlane");
+        int farLoc = GetShaderLocation(lensingShader, "farPlane");
+        int lensDepthLoc = GetShaderLocation(lensingShader, "lensViewDepth");
 
-        if (lensCount > 0) {
-            TraceLog(LOG_INFO,
-                "Lenses: %d | Radius: %.6f | Behind: %d",
-                lensCount,
-                lensRadius[0],
-                lensBehind[0]
-            );
-        }
+        float nearPlane = rlGetCullDistanceNear();
+        float farPlane = rlGetCullDistanceFar();
+
+        SetShaderValue(lensingShader, nearLoc, &nearPlane, SHADER_UNIFORM_FLOAT);
+        SetShaderValue(lensingShader, farLoc, &farPlane, SHADER_UNIFORM_FLOAT);
+
+        SetShaderValueV(lensingShader, lensPosLoc, lensScreenPos, SHADER_UNIFORM_VEC2,  lensCount);
+        SetShaderValueV(lensingShader, lensRadiusLoc, lensRadius, SHADER_UNIFORM_FLOAT, lensCount);
+        SetShaderValueV(lensingShader, behindCamLoc, lensBehind, SHADER_UNIFORM_INT, lensCount);
+        SetShaderValueV(lensingShader, lensDepthLoc, lensViewDepth, SHADER_UNIFORM_FLOAT, lensCount);
+        SetShaderValue(lensingShader, lensCountLoc,  &lensCount, SHADER_UNIFORM_INT);
 
         // ---- Age, evolve and orbit every system ---------------------------
         for (int i = 0; i < STAR_LIMIT; i++) {
@@ -672,7 +730,8 @@ int main() {
                     BaseStar* star = *starPtr;
                     if (star->dead) return;
                     if (star->black_hole) {
-                        DrawSphereEx(star->pos, star->size * 1.0125f, 32, 32, HORIZON_YELLOW);
+                        return;
+                        //DrawSphereEx(star->pos, star->size * 1.0125f, 32, 32, HORIZON_YELLOW);
                     } else {
                         DrawBillboard(cam, starlight, star->pos, star->size * 13.0f, WHITE);
                     }
@@ -725,6 +784,7 @@ int main() {
             rlSetBlendMode(BLEND_ALPHA);
             EndMode3D();
         EndTextureMode();
+        SetShaderValueTexture(lensingShader, depthLoc, target.depth);
 
         // ---- Composite to screen through lensing shader -------------------
         BeginDrawing();
