@@ -598,6 +598,18 @@ void MakeCore(BaseStar* s, const char* name) {
     s->age        = 0;
 }
 
+static void SetCircularOrbit(Vector3& pos, Vector3& velocity, Vector3 centre, Vector3 drift, float spin) {
+    float r = random_float(GALAXY_R_MIN, GALAXY_R_MAX);
+    float theta = random_float(0.0f, 2.0f * PI);
+
+    Vector3 radial = { cosf(theta), 0.0f, sinf(theta) };
+    Vector3 tangent = { -sinf(theta) * spin, 0.0f, cosf(theta) * spin };
+    float vCirc = sqrtf(GRAVITY_G * CORE_MASS / r);
+
+    pos = Vector3Add(centre, Vector3Scale(radial, r));
+    velocity = Vector3Add(drift, Vector3Scale(tangent, vCirc * random_float(0.9f, 1.05f)));
+}
+
 // First star in the block becomes the core; the rest orbit it. spin = +1 or -1.
 void BuildGalaxy(int n, Vector3 centre, Vector3 drift, float spin, const char* coreName) {
     int starCount = STARS_PER_GALAXY;
@@ -610,43 +622,26 @@ void BuildGalaxy(int n, Vector3 centre, Vector3 drift, float spin, const char* c
     stars[starsFirst]->pos = centre;
     stars[starsFirst]->velocity = drift;
 
-    for (int i = 0; i < starCount; i++) {
+    for (int i = 1; i < starCount; i++) {
         if (starsFirst + i >= stars.size()) break;
         BaseStar* s = stars[starsFirst + i];
-        float r = random_float(GALAXY_R_MIN, GALAXY_R_MAX);
-        float theta = random_float(0.0f, 2.0f * PI);
-        Vector3 radial = { cosf(theta), 0.0f, sinf(theta) };
-        Vector3 tangent = { -sinf(theta) * spin, 0.0f, cosf(theta) * spin };
-        float vCirc = sqrtf(GRAVITY_G * CORE_MASS / r);
-
-        s->pos = Vector3Add(centre, Vector3Scale(radial, r));
-        s->velocity = Vector3Add(drift, Vector3Scale(tangent, vCirc * random_float(0.9f, 1.05f)));
-        s->inOrbit  = false;
+        SetCircularOrbit(s->pos, s->velocity, centre, drift, spin);
+        s->inOrbit = false;
     }
 
     for (int i = 0; i < nstarCount; i++) {
         if (nstarsFirst + i >= nstars.size()) break;
-        NeutronStar* s = nstars[nstarsFirst + i];
-        float r = random_float(GALAXY_R_MIN, GALAXY_R_MAX);
-        float theta = random_float(0.0f, 2.0f * PI);
-        Vector3 radial = { cosf(theta), 0.0f, sinf(theta) };
-        Vector3 tangent = { -sinf(theta) * spin, 0.0f, cosf(theta) * spin };
-        float vCirc = sqrtf(GRAVITY_G * CORE_MASS / r);
-
-        s->pos = Vector3Add(centre, Vector3Scale(radial, r));
-        s->velocity = Vector3Add(drift, Vector3Scale(tangent, vCirc * random_float(0.9f, 1.05f)));
+        NeutronStar* ns = nstars[nstarsFirst + i];
+        SetCircularOrbit(ns->pos, ns->velocity, centre, drift, spin);
     }
+
+    std::printf("y\n");
 
     for (int i = 0; i < nebulaCount; i++) {
         if (nebulaFirst + i >= nebulas.size()) break;
-        Nebula* n = nebulas[nebulaFirst + i];
-        float r = random_float(GALAXY_R_MIN, GALAXY_R_MAX);
-        float theta = random_float(0.0f, 2.0f * PI);
-        Vector3 radial = { cosf(theta), 0.0f, sinf(theta) };
-        Vector3 tangent = { -sinf(theta) * spin, 0.0f, cosf(theta) * spin };
-        float vCirc = sqrtf(GRAVITY_G * CORE_MASS / r);
-
-        n->pos = Vector3Add(centre, Vector3Scale(radial, r));
-        n->velocity = Vector3Add(drift, Vector3Scale(tangent, vCirc * random_float(0.9f, 1.05f)));
+        Nebula* neb = nebulas[nebulaFirst + i];
+        SetCircularOrbit(neb->pos, neb->velocity, centre, drift, spin);
     }
+
+    std::printf("yz\n");
 }
