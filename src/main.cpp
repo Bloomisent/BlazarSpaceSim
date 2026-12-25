@@ -218,7 +218,7 @@ int main() {
 
     // Galaxy creator
 
-    for (int n = 3; n <= GALAXY_COUNT; n++) {
+    for (int n = 3; n < GALAXY_COUNT; n++) {
         char name[16];
         generate_random_name(name, sizeof(name));
 
@@ -537,7 +537,7 @@ int main() {
             }
         }
         if (IsKeyPressed(KEY_RIGHT) && view_stars) {
-            if (current_star_index+1<=stars.size()) {
+            if (current_star_index+1<stars.size()) {
                 current_star_index++;
                 current_star = stars[current_star_index];
 
