@@ -593,9 +593,27 @@ int main() {
 
             lensScreenPos[lensCount] = { screenPos.x / (float)SCREEN_WIDTH,
                                          1.0f - (screenPos.y / (float)SCREEN_HEIGHT) };
-            lensRadius[lensCount] = (s->size / (distToCam * tanf(fovRadians * 0.5f))) * 0.5f;
+
+            // fuck i need to learn physics more ✌️
+            float schwarzschildRadius = (2.0f * GRAVITY_G * s->mass) / (SIM_SPEED_OF_LIGHT * SIM_SPEED_OF_LIGHT);
+            lensRadius[lensCount] = (schwarzschildRadius / (distToCam * tanf(fovRadians * 0.5f))) * 0.5f;
             lensBehind[lensCount] = (Vector3DotProduct(camToBh, camForward) <= 0.0f) ? 1 : 0;
             lensCount++;
+        }
+
+        TraceLog(LOG_INFO, "LENS COUNT: %d", lensCount);
+
+        for (int i = 0; i < lensCount; i++)
+        {
+            TraceLog(LOG_INFO,
+                "LENS %d: screen=(%.3f, %.3f), radius=%.6f, depth=%.3f, behind=%d",
+                i,
+                lensScreenPos[i].x,
+                lensScreenPos[i].y,
+                lensRadius[i],
+                lensViewDepth[i],
+                lensBehind[i]
+            );
         }
 
         int depthLoc = GetShaderLocation(lensingShader, "depthTexture");

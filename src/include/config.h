@@ -42,6 +42,8 @@ constexpr float SUPERNOVA_MAX_SCALE  = 150.0f;
 constexpr const char* SUPERNOVA_CLOUD_FILE = "resources/meshes/supernova_cloud.bin";
 
 constexpr float FLAT_PLANE     = 0.0f;
+
+constexpr float SIM_SPEED_OF_LIGHT = 2000.0f;
 constexpr float GRAVITY_G      = 65.0f;
 constexpr float GRAVITY_SOFTEN = 1.35f; // squared, keep that in mind
 constexpr float LABEL_MAX_DEPTH = 3000.0f;   // labels disappear outside of this range
