@@ -327,7 +327,7 @@ int main() {
 
     BodyData* body = new BodyData();
     body->name = std::string(current_star->name);
-    body->mass = std::to_string(current_star->mass/5750);
+    body->mass = std::to_string(current_star->mass/57.5);
     body->radius = std::to_string(current_star->size);
     body->age = std::to_string(current_star->age/10000);
 
@@ -370,6 +370,37 @@ int main() {
     constexpr int MAX_SUBSTEPS = 32;
 
     double accumulator = 0.0;
+
+    Mesh cube = GenMeshCube(1.0f, 1.0f, 1.0f);
+    Model skybox = LoadModelFromMesh(cube);
+
+    skybox.materials[0].shader = LoadShader("resources/shaders/glsl330/skybox.vs", "resources/shaders/glsl330/skybox.fs");
+    SetShaderValue(skybox.materials[0].shader, GetShaderLocation(skybox.materials[0].shader, "environmentMap"), (int[1]){ MATERIAL_MAP_CUBEMAP }, SHADER_UNIFORM_INT);
+
+    // Generates a crisp, seamless 6-face starfield cubemap in memory
+    int size = 1024; // Resolution per cube face
+    Image starImg = GenImageColor(size * 6, size, BLACK);
+
+    for (int i = 0; i < 4000; i++)
+    {
+        int x = GetRandomValue(0, (size * 6) - 1);
+        int y = GetRandomValue(0, size - 1);
+        unsigned char brightness = (unsigned char)GetRandomValue(120, 255);
+
+        // Slight realistic colour tint (cool blue, pure white, or warm gold)
+        Color starColor = (Color){ brightness, brightness, brightness, 255 };
+        if (i % 5 == 0) starColor.b = 255;       // Subtle blue tint
+        else if (i % 7 == 0) starColor.r = 255;  // Subtle warm tint
+
+        ImageDrawPixel(&starImg, x, y, starColor);
+
+        // Make ~10% of stars slightly larger (2x2)
+        if (i % 10 == 0 && x + 1 < size * 6 && y + 1 < size)
+            ImageDrawRectangle(&starImg, x, y, 2, 2, starColor);
+    }
+
+    skybox.materials[0].maps[MATERIAL_MAP_CUBEMAP].texture = LoadTextureCubemap(starImg, CUBEMAP_LAYOUT_LINE_HORIZONTAL);
+    UnloadImage(starImg);
 
     while (!WindowShouldClose()) {
         const double frameDt = std::min(
@@ -448,7 +479,7 @@ int main() {
         if (IsKeyPressed(KEY_EQUAL)) timeScale = fminf(timeScale * 2.0f, 600.0f);
         if (IsKeyPressed(KEY_MINUS)) timeScale = fmaxf(timeScale * 0.5f, 0.25f);
 
-        if (IsKeyPressed(KEY_BACKSPACE)) {
+        if (IsKeyPressed(KEY_SEMICOLON)) {
             view_stars = !view_stars;
             can_move = !view_stars;
 
@@ -464,7 +495,7 @@ int main() {
         }
 
         if (IsKeyPressed(KEY_LEFT) && view_stars) {
-            if (current_star_index-1>1){
+            if (current_star_index-1>=1){
                 current_star_index--;
                 current_star = stars[current_star_index];
 
@@ -472,7 +503,7 @@ int main() {
                 body->subtitle = type;
 
                 body->name = std::string(current_star->name);
-                body->mass = std::to_string(current_star->mass/5750);
+                body->mass = std::to_string(current_star->mass/57.5);
                 body->radius = std::to_string(current_star->size);
                 body->age = std::to_string(current_star->age/10000);
 
@@ -492,12 +523,12 @@ int main() {
             }
         }
         if (IsKeyPressed(KEY_RIGHT) && view_stars) {
-            if (current_star_index+1<stars.size()) {
+            if (current_star_index+1<=stars.size()) {
                 current_star_index++;
                 current_star = stars[current_star_index];
 
                 body->name = std::string(current_star->name);
-                body->mass = std::to_string(current_star->mass/5750);
+                body->mass = std::to_string(current_star->mass/57.5);
                 body->radius = std::to_string(current_star->size);
                 body->age = std::to_string(current_star->age/10000);
 
@@ -601,21 +632,6 @@ int main() {
             lensCount++;
         }
 
-        TraceLog(LOG_INFO, "LENS COUNT: %d", lensCount);
-
-        for (int i = 0; i < lensCount; i++)
-        {
-            TraceLog(LOG_INFO,
-                "LENS %d: screen=(%.3f, %.3f), radius=%.6f, depth=%.3f, behind=%d",
-                i,
-                lensScreenPos[i].x,
-                lensScreenPos[i].y,
-                lensRadius[i],
-                lensViewDepth[i],
-                lensBehind[i]
-            );
-        }
-
         int depthLoc = GetShaderLocation(lensingShader, "depthTexture");
         int nearLoc = GetShaderLocation(lensingShader, "nearPlane");
         int farLoc = GetShaderLocation(lensingShader, "farPlane");
@@ -705,8 +721,12 @@ int main() {
         // ---- Render 3D scene to texture -----------------------------------
         BeginTextureMode(target);
             ClearBackground(BLACK);
-            rlEnableDepthMask();
             BeginMode3D(cam);
+            rlDisableBackfaceCulling(); // Render the inside of the cube
+                rlDisableDepthMask();       // Prevent skybox from blocking 3D objects
+                DrawModel(skybox, (Vector3){0, 0, 0}, 1.0f, WHITE);
+            rlEnableBackfaceCulling();
+            rlEnableDepthMask();
 
             // 1. Solid bodies (only in nearby chunks)
             chunkManager.ForEachNearbyBody(cam.position, renderChunks * CHUNK_SIZE, [&](SpatialBody& body) {
@@ -770,7 +790,17 @@ int main() {
                 if (auto* starPtr = std::get_if<BaseStar*>(&body)) {
                     BaseStar* star = *starPtr;
                     if (!star->dead && star->black_hole) {
-                        DrawSphereEx(star->pos, star->size, 32, 32, BLACK);
+                        float schwarzschildRadius =
+                            (2.0f * GRAVITY_G * star->mass) /
+                            (SIM_SPEED_OF_LIGHT * SIM_SPEED_OF_LIGHT);
+
+                        DrawSphereEx(
+                            star->pos,
+                            schwarzschildRadius,
+                            32,
+                            32,
+                            BLACK
+                        );
                     }
                 }
             });

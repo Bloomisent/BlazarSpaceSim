@@ -1,22 +1,18 @@
 #version 330
 
-// Input vertex attributes
 in vec3 vertexPosition;
+uniform mat4 matProjection;
+uniform mat4 matView;
 
-// Input uniform values
-uniform mat4 mvp;
-
-// Output vertex attributes (to fragment shader)
 out vec3 fragPosition;
 
 void main()
 {
     fragPosition = vertexPosition;
 
-    // Calculate final vertex position, discarding translation to keep camera centered
-    mat4 rotMatrix = mat4(mat3(mvp));
-    vec4 clipPos = rotMatrix * vec4(vertexPosition, 1.0);
+    // Remove translation from the view matrix so the skybox follows the camera
+    mat4 rotView = mat4(mat3(matView));
+    vec4 clipPos = matProjection * rotView * vec4(vertexPosition, 1.0);
 
-    // Force z to 1.0 so skybox is always drawn at maximum depth
-    gl_Position = clipPos.xyww;
+    gl_Position = clipPos;
 }

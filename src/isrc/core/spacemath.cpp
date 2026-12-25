@@ -586,7 +586,7 @@ void DrawLabel(const char* text, Vector3 worldPos, const Camera3D& camera,
 void MakeCore(BaseStar* s, const char* name) {
     InitNames(s, name, " | Supermassive Black Hole");
     s->mass = s->original_mass = CORE_MASS * random_float(0.65, 3.8);
-    s->size       = 650.0f;
+    s->size       = 850.0f;
     s->color      = BLACK;
     s->black_hole = true;
     s->inOrbit    = false;
