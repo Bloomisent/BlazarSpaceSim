@@ -1,4 +1,3 @@
-
 #version 330
 
 in vec2 fragTexCoord;
@@ -23,7 +22,8 @@ uniform float farPlane;
 
 out vec4 finalColor;
 
-float LinearizeDepth(float depth){
+float LinearizeDepth(float depth)
+{
     float z = depth * 2.0 - 1.0;
 
     return (2.0 * nearPlane * farPlane) /
@@ -31,7 +31,8 @@ float LinearizeDepth(float depth){
             z * (farPlane - nearPlane));
 }
 
-void main() {
+void main()
+{
     vec2 aspectCorrection = vec2(aspectRatio, 1.0);
 
     // Depth of the object currently occupying this pixel.
@@ -41,43 +42,76 @@ void main() {
 
     vec2 totalOffset = vec2(0.0);
 
-    bool affectedByLens[MAX_LENSES];
-
-    for (int i = 0; i < MAX_LENSES; i++)
-        affectedByLens[i] = false;
-
-    for (int i = 0; i < lensCount; i++) {
-        if (isBehindCamera[i] == 1 || lensScreenPos[i].x < -0.5 || lensScreenPos[i].x > 1.5 || lensScreenPos[i].y < -0.5 || lensScreenPos[i].y > 1.5){
+    for (int i = 0; i < lensCount; i++)
+    {
+        if (
+            isBehindCamera[i] == 1 ||
+            lensScreenPos[i].x < -0.5 ||
+            lensScreenPos[i].x > 1.5 ||
+            lensScreenPos[i].y < -0.5 ||
+            lensScreenPos[i].y > 1.5
+        )
+        {
             continue;
         }
 
-        // Foreground objects must not be distorted by this black hole.
-        float epsilon = max(0.01, lensViewDepth[i] * 0.0001);
+        float epsilon = max(
+            0.01,
+            lensViewDepth[i] * 0.0001
+        );
 
+        // Do not distort objects in front of the black hole.
         if (originalDepth + epsilon < lensViewDepth[i])
             continue;
 
-        vec2 delta = (fragTexCoord - lensScreenPos[i]) * aspectCorrection;
+        vec2 delta =
+            (fragTexCoord - lensScreenPos[i]) *
+            aspectCorrection;
 
         float dist = length(delta);
 
-        // Avoid an undefined normalize() at the lens centre.
+        // Avoid undefined normalization at the lens centre.
         if (dist < 0.0001)
             continue;
 
-        // Pixels inside the horizon are handled by the actual 3D geometry.
-        if (dist < lensRadius[i])
+        float radius = max(lensRadius[i], 0.0001);
+
+        // The actual event horizon is handled by 3D geometry.
+        if (dist < radius)
             continue;
 
-        float distanceFromHorizon = dist - lensRadius[i];
+        float distanceFromHorizon = dist - radius;
 
-        float falloff = exp(-distanceFromHorizon * 12.0);
+        // Give the lens a wider, radius-dependent influence.
+        float influenceRange = max(radius * 3.0, 0.04);
 
+        float falloff = exp(
+            -distanceFromHorizon / influenceRange
+        );
+
+        // Radial gravitational distortion.
         float factor = lensingStrength * falloff;
 
-        totalOffset += normalize(delta) * factor / aspectCorrection;
+        vec2 lensOffset =
+            normalize(delta) * factor / aspectCorrection;
 
-        affectedByLens[i] = true;
+        // Test this lens's contribution independently.
+        vec2 candidateCoord = clamp(
+            fragTexCoord - totalOffset - lensOffset,
+            vec2(0.001),
+            vec2(0.999)
+        );
+
+        float sampledDepth = LinearizeDepth(
+            texture(depthTexture, candidateCoord).r
+        );
+
+        // Reject only this lens's contribution if it
+        // would pull a foreground object into the image.
+        if (sampledDepth + epsilon < lensViewDepth[i])
+            continue;
+
+        totalOffset += lensOffset;
     }
 
     vec2 distortedCoord = clamp(
@@ -85,26 +119,6 @@ void main() {
         vec2(0.001),
         vec2(0.999)
     );
-
-    // Check whether the displaced sample belongs to a foreground object.
-    float sampledDepth = LinearizeDepth(
-        texture(depthTexture, distortedCoord).r
-    );
-
-    for (int i = 0; i < lensCount; i++)
-    {
-        if (!affectedByLens[i])
-            continue;
-
-        float epsilon = max(0.01, lensViewDepth[i] * 0.0001);
-
-        if (sampledDepth + epsilon < lensViewDepth[i])
-        {
-            // Do not pull foreground objects into the distorted image.
-            distortedCoord = fragTexCoord;
-            break;
-        }
-    }
 
     finalColor = texture(texture0, distortedCoord) * fragColor;
 }

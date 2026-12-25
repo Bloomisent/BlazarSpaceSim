@@ -229,7 +229,7 @@ int main() {
     int strengthLoc = GetShaderLocation(lensingShader, "lensingStrength");
     int aspectLoc = GetShaderLocation(lensingShader, "aspectRatio");
 
-    float lensingStrength = 0.015f;
+    float lensingStrength = 3.315f;
     float aspectRatio = (float)SCREEN_WIDTH / (float)SCREEN_HEIGHT;
     SetShaderValue(lensingShader, strengthLoc, &lensingStrength, SHADER_UNIFORM_FLOAT);
     SetShaderValue(lensingShader, aspectLoc,   &aspectRatio,     SHADER_UNIFORM_FLOAT);
@@ -327,7 +327,7 @@ int main() {
 
     BodyData* body = new BodyData();
     body->name = std::string(current_star->name);
-    body->mass = std::to_string(current_star->mass/20000);
+    body->mass = std::to_string(current_star->mass/5750);
     body->radius = std::to_string(current_star->size);
     body->age = std::to_string(current_star->age/10000);
 
@@ -472,7 +472,7 @@ int main() {
                 body->subtitle = type;
 
                 body->name = std::string(current_star->name);
-                body->mass = std::to_string(current_star->mass/20000);
+                body->mass = std::to_string(current_star->mass/5750);
                 body->radius = std::to_string(current_star->size);
                 body->age = std::to_string(current_star->age/10000);
 
@@ -497,7 +497,7 @@ int main() {
                 current_star = stars[current_star_index];
 
                 body->name = std::string(current_star->name);
-                body->mass = std::to_string(current_star->mass/20000);
+                body->mass = std::to_string(current_star->mass/5750);
                 body->radius = std::to_string(current_star->size);
                 body->age = std::to_string(current_star->age/10000);
 
@@ -585,7 +585,7 @@ int main() {
             Vector3 camToBh   = Vector3Subtract(s->pos, cam.position);
             if (sqrt((camToBh.x*camToBh.x)+(camToBh.y*camToBh.y)+(camToBh.z*camToBh.z)) > view_out) continue;
             Vector2 screenPos = GetWorldToScreen(s->pos, cam);
-            float   distToCam = fmaxf(Vector3Distance(s->pos, cam.position), 1.0f);
+            float distToCam = fmaxf(Vector3Distance(s->pos, cam.position), 1.0f);
 
             float fovRadians = cam.fovy * DEG2RAD;
 
@@ -748,14 +748,14 @@ int main() {
 
             // 3. Black hole horizons & neutron star beams
             rlSetBlendMode(BLEND_ALPHA);
-            chunkManager.ForEachNearbyBody(cam.position, renderChunks * CHUNK_SIZE, [&](SpatialBody& body) {
+            /*chunkManager.ForEachNearbyBody(cam.position, renderChunks * CHUNK_SIZE, [&](SpatialBody& body) {
                 if (auto* starPtr = std::get_if<BaseStar*>(&body)) {
                     BaseStar* star = *starPtr;
                     if (!star->dead && star->black_hole) {
                         DrawSphereEx(star->pos, star->size, 32, 32, BLACK);
                     }
                 }
-            });
+            });*/
             for (int n = 0; n < NEUTRONSTAR_LIMIT; n++) {
                 NeutronStar* nstar = nstars[n];
                 if (nstar->dead) continue;
