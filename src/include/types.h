@@ -7,7 +7,6 @@
 #include <cstdio>
 
 #include "config.h"
-#include "spacemath.h"
 #include "tween.h"
 
 extern float view_out;
@@ -41,6 +40,15 @@ using SpatialBody = std::variant<BaseStar*, NeutronStar*, Nebula*>;
 struct Chunk {
     std::vector<SpatialBody> bodies;
 };
+
+typedef struct {
+    float a;      // Semi-major axis
+    float e;      // Eccentricity (0.0 to < 1.0)
+    float i;      // Inclination (radians)
+    float Omega;  // Longitude of ascending node (radians)
+    float omega;  // Argument of periapsis (radians)
+    float M0;     // Initial mean anomaly (radians)
+} OrbitElements;
 
 struct Star_System;   // forward declaration
 

@@ -15,11 +15,11 @@
 #include <raymath.h>
 #include <rcamera.h>
 
-#include "include/spacemath.h"
+#include "include/utilities.h"
 #include "include/tween.h"
 #include "include/types.h"
 #include "include/config.h"
-#include "include/core/utilities.h"
+#include "include/core/spacemath.h"
 #include "include/core/chunk.h"
 #include "include/modules/inspector.h"
 #include "include/modules/spawn.h"

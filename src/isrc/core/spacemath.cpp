@@ -1,47 +1,61 @@
 #include <raylib.h>
-#include <vector>
+#include <cmath>
 
-#include "../../include/core/utilities.h"
+#include "../../include/utilities.h"
+#include "../../include/core/spacemath.h"
+#include "../../include/config.h"
 
-extern SupernovaEffect supernovas[];
-extern std::vector<BaseStar*> stars;
-extern std::vector<NeutronStar*>  nstars;
-extern std::vector<Nebula*> nebulas;
+Vector3 GetKeplerPosition(OrbitElements orb, float parentMass, float time) {
+    const float mu = GRAVITY_G * parentMass;
 
-extern BaseStar* blackhole;
+    // 1. Mean Motion & Mean Anomaly
+    float n = sqrtf(mu / (orb.a * orb.a * orb.a));
+    float M = fmodf(orb.M0 + n * time, 2.0f * PI);
 
-float random_float(float min, float max) {
-    return min + (rand() / (float)RAND_MAX) * (max - min);
-}
-
-Vector3 random_pos() {
-    return { (float)(rand() % 25000 - 12500), FLAT_PLANE, (float)(rand() % 25000 - 12500) };
-}
-
-Color random_color() {
-    return { (unsigned char)(rand() % 256),
-             (unsigned char)(rand() % 256),
-             (unsigned char)(rand() % 256), 255 };
-}
-
-void generate_random_name(char* out_name, int max_len) {
-    static const char consonants[] = "bcdfghjklmnprstvwz";
-    static const char vowels[]     = "aeiou";
-
-    int len = 6;
-    if (len >= max_len) len = max_len - 1;
-
-    for (int i = 0; i < len; i++) {
-        out_name[i] = (i % 2 == 0)
-            ? consonants[rand() % (sizeof(consonants) - 1)]
-            : vowels[rand() % (sizeof(vowels) - 1)];
+    // 2. Solve Eccentric Anomaly (E)
+    float E = M;
+    for (int it = 0; it < 8; it++) {
+        float f = E - orb.e * sinf(E) - M;
+        float f_prime = 1.0f - orb.e * cosf(E);
+        E -= f / f_prime;
     }
-    out_name[len] = '\0';
 
-    if (out_name[0] >= 'a' && out_name[0] <= 'z') out_name[0] -= 32;   // capitalise
+    // 3. True Anomaly (v) & Radius (r)
+    float sinE = sinf(E);
+    float cosE = cosf(E);
+    float r = orb.a * (1.0f - orb.e * cosE);
+
+    float sinV = (sqrtf(1.0f - orb.e * orb.e) * sinE) / (1.0f - orb.e * cosE);
+    float cosV = (cosE - orb.e) / (1.0f - orb.e * cosE);
+    float v = atan2f(sinV, cosV);
+
+    // 4. Position in Orbital Plane
+    float x_prime = r * cosf(v);
+    float z_prime = r * sinf(v);
+
+    // 5. Rotate to 3D Space
+    float cosO = cosf(orb.Omega), sinO = sinf(orb.Omega);
+    float cosw = cosf(orb.omega), sinw = sinf(orb.omega);
+    float cosi = cosf(orb.i),     sini = sinf(orb.i);
+
+    Vector3 pos;
+    pos.x = x_prime * (cosw * cosO - sinw * cosi * sinO) - z_prime * (sinw * cosO + cosw * cosi * sinO);
+    pos.y = x_prime * (sinw * sini)                      + z_prime * (cosw * sini);
+    pos.z = x_prime * (cosw * sinO + sinw * cosi * cosO) - z_prime * (sinw * sinO - cosw * cosi * cosO);
+
+    return pos;
 }
 
-// Randomise an orbit around a given semi-major axis.
+float SolveEccentricAnomaly(float M, float e) {
+    float E = M; // Initial guess
+    for (int i = 0; i < 10; i++) {
+        float f = E - e * sinf(E) - M;
+        float f_prime = 1.0f - e * cosf(E);
+        E = E - (f / f_prime);
+    }
+    return E;
+};
+
 void RandomizeOrbit(OrbitElements& orbit, float a,
                     float eMin, float eMax, float iRange) {
     orbit.a     = a;
@@ -623,17 +637,4 @@ void BuildGalaxy(std::vector<BaseStar*>& stars, std::vector<NeutronStar*>& nstar
         n->pos      = Vector3Add(centre, Vector3Scale(radial, r));
         n->velocity = Vector3Add(drift, Vector3Scale(tangent, vCirc * random_float(0.9f, 1.05f)));
     }
-}
-
-// Utilities
-
-bool IsPointInCameraView(Vector3 point, Camera3D camera) {
-    Vector3 forward = Vector3Normalize(Vector3Subtract(camera.target, camera.position));
-    Vector3 toPoint = Vector3Subtract(point, camera.position);
-
-    if (Vector3DotProduct(forward, toPoint) <= 0.0f) return false;
-
-    Vector2 screenPos = GetWorldToScreen(point, camera);
-
-    return (screenPos.x >= 0 && screenPos.x <= GetScreenWidth() && screenPos.y >= 0 && screenPos.y <= GetScreenHeight());
 }
