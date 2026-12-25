@@ -748,14 +748,14 @@ int main() {
 
             // 3. Black hole horizons & neutron star beams
             rlSetBlendMode(BLEND_ALPHA);
-            /*chunkManager.ForEachNearbyBody(cam.position, renderChunks * CHUNK_SIZE, [&](SpatialBody& body) {
+            chunkManager.ForEachNearbyBody(cam.position, renderChunks * CHUNK_SIZE, [&](SpatialBody& body) {
                 if (auto* starPtr = std::get_if<BaseStar*>(&body)) {
                     BaseStar* star = *starPtr;
                     if (!star->dead && star->black_hole) {
                         DrawSphereEx(star->pos, star->size, 32, 32, BLACK);
                     }
                 }
-            });*/
+            });
             for (int n = 0; n < NEUTRONSTAR_LIMIT; n++) {
                 NeutronStar* nstar = nstars[n];
                 if (nstar->dead) continue;
