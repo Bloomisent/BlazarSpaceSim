@@ -205,16 +205,30 @@ int main() {
     const float vEsc = sqrtf(2.0f * GRAVITY_G * (2 * CORE_MASS) / separation);
     const float rel  = 0.6f * vEsc;                                // below escape: they fall together
 
-    BuildGalaxy(stars, nstars, 0, STARS_PER_GALAXY, { -separation / GALAXY_COUNT, 0, -(fmod(rand() + 1.0f, impact)) / GALAXY_COUNT }, {  rel / 3, 0, 0 },  1.0f, "Andromeda");
-    BuildGalaxy(stars, nstars, STARS_PER_GALAXY,  STARS_PER_GALAXY, { separation / GALAXY_COUNT, 0, (fmod(rand() + 1.0f, impact)) / (GALAXY_COUNT-1) }, { -rel / 3, 0, 0 },  1.0f, "Milky Way");
-    BuildGalaxy(stars, nstars, STARS_PER_GALAXY*2,  STARS_PER_GALAXY, { (-separation / GALAXY_COUNT) * 2, 0,  (fmod(rand() + 1.0f, impact)) / (GALAXY_COUNT-1) }, { rel / 3, 0, 0 },  1.0f, "Triangulum");
+    BuildGalaxy(0, { -separation / GALAXY_COUNT, random_float(-54, 65), -(fmod(rand() + 1.0f, impact)) / GALAXY_COUNT }, {  rel / 3, 0, 0 },  1.0f, "Andromeda");
+    BuildGalaxy(1, { separation / GALAXY_COUNT, random_float(-54, 65), (fmod(rand() + 1.0f, impact)) / (GALAXY_COUNT-1) }, { -rel / 3, 0, 0 },  1.0f, "Milky Way");
+    BuildGalaxy(2, { (-separation / GALAXY_COUNT) * 2, random_float(-54, 65),  (fmod(rand() + 1.0f, impact)) / (GALAXY_COUNT-1) }, { rel / 3, 0, 0 },  1.0f, "Triangulum");
 
     blackhole = stars[0];
     std::vector<BaseStar*> galacticCores = {
         stars[0],                    // Andromeda Core
         stars[STARS_PER_GALAXY],     // Milky Way Core
         stars[STARS_PER_GALAXY * 2]  // Triangulum Core
-    };
+    }; // Built in galaxies
+
+    // Galaxy creator
+
+    for (int n = 3; n <= GALAXY_COUNT; n++) {
+        char name[16];
+        generate_random_name(name, sizeof(name));
+
+        Vector3 pos = random_pos(); pos.y = random_float(-54.0f, 65.0f);
+
+        float spin = random_float(-1.0f, 1.0f);
+        BuildGalaxy(n, pos, { random_float(-90.0f, 90.0f), random_float(-90.0f, 90.0f), random_float(-90.0f, 90.0f) }, spin, name);
+        galacticCores.push_back(stars[STARS_PER_GALAXY * n]);
+    }
+    std::printf("x\n");
 
     // ------------------------------------------------------------------------
     //  Lensing shader
@@ -414,7 +428,7 @@ int main() {
 
         while (accumulator >= dt && steps < MAX_SUBSTEPS) { // physics updater
             chunkManager.UpdateBuckets(stars, nstars, nebulas);
-            UpdateStarsGravityChunked(stars, nstars, galacticCores, chunkManager, static_cast<float>(dt));
+            UpdateStarsGravityChunked(galacticCores, chunkManager, static_cast<float>(dt));
 
             // note: other physics updaters can go here
 

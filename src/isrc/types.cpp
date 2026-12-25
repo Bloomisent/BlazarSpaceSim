@@ -4,14 +4,14 @@
 Nebula* Nebula_Create(const char* name, Vector3 pos, Color color, Vector3 velocity, float size, float mass, int age) {
     Nebula* object = new Nebula();
     InitNames(object, name, " | Nebula");
-    object->pos           = pos;
-    object->velocity      = velocity;
-    object->color         = color;
-    object->size          = size;
-    object->mass          = mass;
+    object->pos = pos;
+    object->velocity = velocity;
+    object->color = color;
+    object->size = size;
+    object->mass = mass;
     object->mass_changed  = 0;
-    object->age           = age;
-    object->dead          = false;
+    object->age = age;
+    object->dead = false;
     return object;
 }
 
@@ -36,20 +36,20 @@ NeutronStar* NeutronStar_Create(const char* name, Vector3 pos, Color color, Vect
 BaseStar* BaseStar_Create(const char* name, Vector3 pos, Color color, Vector3 velocity, float size, float mass, Star_System* star_system, int age, Texture* texture) {
     BaseStar* object = new BaseStar();
     InitNames(object, name, " | Star");
-    object->pos           = pos;
-    object->velocity      = velocity;
-    object->color         = color;
-    object->size          = size;
+    object->pos  = pos;
+    object->velocity = velocity;
+    object->color = color;
+    object->size = size;
     object->original_mass = mass;
-    object->mass          = mass;
-    object->age           = age;
-    object->phase         = 0;
-    object->mass_changed  = 0;
-    object->system        = star_system;
-    object->inOrbit       = true;
-    object->dead          = false;
-    object->black_hole    = false;
-    object->orbit         = {};
+    object->mass = mass;
+    object->age = age;
+    object->phase = 0;
+    object->mass_changed = 0;
+    object->system = star_system;
+    object->inOrbit = true;
+    object->dead = false;
+    object->black_hole = false;
+    object->orbit = {};
     object->texture = texture;
     return object;
 }
@@ -57,45 +57,45 @@ BaseStar* BaseStar_Create(const char* name, Vector3 pos, Color color, Vector3 ve
 Planet* Planet_Create(const char* name, Vector3 pos, Color color, Vector3 velocity, float size, float mass, int age) {
     Planet* object = new Planet();
     InitNames(object, name, " | Planet");
-    object->pos           = pos;
-    object->velocity      = velocity;
-    object->color         = color;
-    object->size          = size;
+    object->pos = pos;
+    object->velocity = velocity;
+    object->color = color;
+    object->size = size;
     object->original_mass = mass;
-    object->mass          = mass;
-    object->age           = age;
-    object->dead          = false;
-    object->orbit         = {};
+    object->mass = mass;
+    object->age = age;
+    object->dead = false;
+    object->orbit = {};
     return object;
 }
 
 Moon* Moon_Create(const char* name, Vector3 pos, Color color, Vector3 velocity, float size, float mass, Planet* parent, int age) {
     Moon* object = new Moon();
     InitNames(object, name, " | Moon");
-    object->pos           = pos;
-    object->velocity      = velocity;
-    object->color         = color;
-    object->size          = size;
+    object->pos = pos;
+    object->velocity = velocity;
+    object->color = color;
+    object->size = size;
     object->original_mass = mass;
-    object->mass          = mass;
-    object->parent        = parent;
-    object->age           = age;
-    object->dead          = false;
-    object->orbit         = {};
+    object->mass = mass;
+    object->parent = parent;
+    object->age = age;
+    object->dead = false;
+    object->orbit = {};
     return object;
 }
 
 Asteroid* Asteroid_Create(const char* name, Vector3 pos, Color color, Vector3 velocity, float size, float mass, int age) {
     Asteroid* object = new Asteroid();
     InitNames(object, name, " | Asteroid");
-    object->pos           = pos;
-    object->velocity      = velocity;
-    object->color         = color;
-    object->size          = size;
+    object->pos = pos;
+    object->velocity = velocity;
+    object->color = color;
+    object->size = size;
     object->original_mass = mass;
-    object->mass          = mass;
-    object->age           = age;
-    object->dead          = false;
-    object->orbit         = {};
+    object->mass = mass;
+    object->age = age;
+    object->dead = false;
+    object->orbit = {};
     return object;
 }

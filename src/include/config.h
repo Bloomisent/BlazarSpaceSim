@@ -5,46 +5,49 @@
 constexpr int   SCREEN_WIDTH  = 1350;
 constexpr int   SCREEN_HEIGHT = 1050;
 
-constexpr int   GALAXY_COUNT      = 3;
-constexpr int   STARS_PER_GALAXY  = 20;      // incl. the core; raise to 60+ for better tails
-constexpr float CORE_MASS         = 1850000.0f;
-constexpr float GALAXY_R_MIN      = 3000.0f;
-constexpr float GALAXY_R_MAX      = 12000.0f;
+constexpr int   GALAXY_COUNT = 5;
+constexpr int   STARS_PER_GALAXY = 20;      // raise to 60+ for better tails
+constexpr int   NEUTRONSTARS_PER_GALAXY = 15;
+constexpr int   NEBULAS_PER_GALAXY = 10;
 
-constexpr int   NEBULA_LIMIT     = 60;
+constexpr float CORE_MASS = 1850000.0f;
+constexpr float GALAXY_R_MIN = 3000.0f;
+constexpr float GALAXY_R_MAX = 12000.0f;
+
+constexpr int   NEBULA_LIMIT = GALAXY_COUNT * NEBULAS_PER_GALAXY;
 constexpr float NEBULA_BASE_SIZE = 50.0f;
 constexpr float NEBULA_MAX_SIZE  = 145.0f;
 
-constexpr int   NEUTRONSTAR_LIMIT     = 60;
+constexpr int   NEUTRONSTAR_LIMIT = GALAXY_COUNT * NEUTRONSTARS_PER_GALAXY;
 constexpr float NEUTRONSTAR_BASE_SIZE = 0.15f;
 constexpr float NEUTRONSTAR_MAX_SIZE  = 1.0f;
 
-constexpr int   STAR_LIMIT     = GALAXY_COUNT * STARS_PER_GALAXY;
+constexpr int   STAR_LIMIT = GALAXY_COUNT * STARS_PER_GALAXY;
 constexpr float STAR_BASE_SIZE = 8.0f;
 constexpr float STAR_MAX_SIZE  = 45.0f;
 
-constexpr int   PLANET_LIMIT     = 8;
+constexpr int   PLANET_LIMIT = 8;
 constexpr float PLANET_BASE_SIZE = 0.15f;
 constexpr float PLANET_MAX_SIZE  = 0.95f;
 
-constexpr int   MOON_LIMIT     = 5;
+constexpr int   MOON_LIMIT = 5;
 constexpr float MOON_BASE_SIZE = 0.025f;
 constexpr float MOON_MAX_SIZE  = 0.10f;
 
-constexpr int   ASTEROID_LIMIT     = 35;
+constexpr int   ASTEROID_LIMIT = 35;
 constexpr float ASTEROID_BASE_SIZE = 0.001f;
 constexpr float ASTEROID_MAX_SIZE  = 0.0249f;
 
 constexpr int   MAX_SUPERNOVAS = 32;
-constexpr int   MAX_LENSES     = 8;
+constexpr int   MAX_LENSES = 8;
 
-constexpr float SUPERNOVA_MAX_SCALE  = 150.0f;
+constexpr float SUPERNOVA_MAX_SCALE = 150.0f;
 constexpr const char* SUPERNOVA_CLOUD_FILE = "resources/meshes/supernova_cloud.bin";
 
-constexpr float FLAT_PLANE     = 0.0f;
+constexpr float FLAT_PLANE = 0.0f;
 
 constexpr float SIM_SPEED_OF_LIGHT = 2000.0f;
-constexpr float GRAVITY_G      = 65.0f;
+constexpr float GRAVITY_G = 65.0f;
 constexpr float GRAVITY_SOFTEN = 1.35f; // squared, keep that in mind
 constexpr float LABEL_MAX_DEPTH = 3000.0f;   // labels disappear outside of this range
 

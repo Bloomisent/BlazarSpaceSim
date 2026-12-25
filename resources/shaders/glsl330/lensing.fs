@@ -52,7 +52,10 @@ void main()
         // Do not distort objects in front of the black hole.
         float epsilon = max(0.01, lensDepth * 0.0001);
 
-        if (sceneDepth + epsilon < lensDepth)
+        float rawDepth = texture(depthTexture, uv).r;
+        bool isBackground = rawDepth >= 0.99999;
+
+        if (!isBackground && sceneDepth + epsilon < lensDepth)
             continue;
 
         vec2 delta = (uv - lensScreenPos[i]) * aspect;

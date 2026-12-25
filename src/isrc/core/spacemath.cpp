@@ -97,7 +97,7 @@ void UnbindStar(BaseStar* s, const BaseStar* bh, Vector3 kick) {
     s->inOrbit  = false;
 }
 
-void Blast(Vector3 origin, float strength, float radius, std::vector<NeutronStar*>& nstars, std::vector<BaseStar*>& stars, const BaseStar* bh) {
+void Blast(Vector3 origin, float strength, float radius, const BaseStar* bh) {
     for (NeutronStar* n : nstars) {
         if (n->dead) continue;
         Vector3 d = Vector3Subtract(n->pos, origin);
@@ -162,7 +162,7 @@ Vector3 GravityPull(Vector3 at, Vector3 from, float mass) {
     return Vector3Scale(dir, (GRAVITY_G * mass) / dist_sq);
 }
 
-void UpdateStarsGravity(std::vector<BaseStar*>& stars, std::vector<NeutronStar*>& nstars, float dt) {
+void UpdateStarsGravity(float dt) {
 
     for (size_t i = 0; i < stars.size(); i++) {
         if (stars[i]->dead) continue;
@@ -240,7 +240,7 @@ Vector3 ComputeGravityAccel(Vector3 posA, Vector3 posB, float massB, float softe
     return { diff.x * factor, diff.y * factor, diff.z * factor };
 }
 
-void UpdateStarsGravityChunked(std::vector<BaseStar*>& stars, std::vector<NeutronStar*>& nstars, const std::vector<BaseStar*>& galacticCores, ChunkManager& chunkManager, float dt){
+void UpdateStarsGravityChunked(const std::vector<BaseStar*>& galacticCores, ChunkManager& chunkManager, float dt){
     auto applyGravityToBody = [&](auto* bodyA) {
         if (!bodyA || bodyA->dead) return;
 
@@ -268,12 +268,10 @@ void UpdateStarsGravityChunked(std::vector<BaseStar*>& stars, std::vector<Neutro
                 }
 
                 // Nebulae are diffuse gas clouds; skip unless you want them pulling stars
-                if constexpr (!std::is_same_v<decltype(bodyB), Nebula*>) {
-                    Vector3 a = ComputeGravityAccel(bodyA->pos, bodyB->pos, bodyB->mass);
-                    totalAccel.x += a.x;
-                    totalAccel.y += a.y;
-                    totalAccel.z += a.z;
-                }
+                Vector3 a = ComputeGravityAccel(bodyA->pos, bodyB->pos, bodyB->mass);
+                totalAccel.x += a.x;
+                totalAccel.y += a.y;
+                totalAccel.z += a.z;
             }, neighbor);
         });
 
@@ -285,6 +283,7 @@ void UpdateStarsGravityChunked(std::vector<BaseStar*>& stars, std::vector<Neutro
 
     for (BaseStar* s : stars) applyGravityToBody(s);
     for (NeutronStar* ns : nstars) applyGravityToBody(ns);
+    for (Nebula* nb : nebulas) applyGravityToBody(nb);
 
     // Advance positions after all accelerations are computed
     for (BaseStar* s : stars) {
@@ -299,6 +298,13 @@ void UpdateStarsGravityChunked(std::vector<BaseStar*>& stars, std::vector<Neutro
             ns->pos.x += ns->velocity.x * dt;
             ns->pos.y += ns->velocity.y * dt;
             ns->pos.z += ns->velocity.z * dt;
+        }
+    }
+    for (Nebula* nb : nebulas) {
+        if (nb && !nb->dead) {
+            nb->pos.x += nb->velocity.x * dt;
+            nb->pos.y += nb->velocity.y * dt;
+            nb->pos.z += nb->velocity.z * dt;
         }
     }
 }
@@ -324,8 +330,8 @@ void EvolveStar(BaseStar* star, Color paleYellow) {
         if (star->age >= 100000) {
             if (EnterPhase(star, 6, 0.715f)) {
                 SpawnSupernova(star->pos, star->size * 15.35);
-                Blast(star->pos, 90, 3000, nstars, stars, blackhole);
-                star->size       = 15.0f;
+                Blast(star->pos, 90, 3000, blackhole);
+                star->size = 15.0f;
                 star->black_hole = true;
                 snprintf(star->full_name, sizeof(star->full_name), "%s | BLACK HOLE", star->name);
                 star->color = BLACK;
@@ -459,7 +465,7 @@ void MergeStars(BaseStar* a, BaseStar* b) {
         loser->dead   = true;
         loser->system = nullptr;
         SpawnSupernova(loser->pos, loser->size * 15.45);
-        Blast(loser->pos, 40, 3000, nstars, stars, blackhole);
+        Blast(loser->pos, 40, 3000, blackhole);
 
         // Conserve momentum
         Vector3 p1 = Vector3Scale(winner->velocity, winner->mass);
@@ -484,7 +490,7 @@ void MergeStars(NeutronStar* a, NeutronStar* b) {
 
     loser->dead = true;
     SpawnSupernova(loser->pos, loser->size * 125.25);
-    Blast(loser->pos, 40, 3000, nstars, stars, blackhole);
+    Blast(loser->pos, 40, 3000, blackhole);
 
     // Conserve momentum
     Vector3 p1 = Vector3Scale(winner->velocity, winner->mass);
@@ -500,7 +506,7 @@ void MergeStars(BaseStar* a, NeutronStar* b) {
         float total_mass = a->mass + b->mass;
 
         SpawnSupernova(b->pos, b->size * 134.25);
-        Blast(b->pos, 40, 3000, nstars, stars, blackhole);
+        Blast(b->pos, 40, 3000, blackhole);
 
         // Conserve momentum
         Vector3 p1 = Vector3Scale(a->velocity, a->mass);
@@ -528,7 +534,7 @@ void MergeStars(BaseStar* a, NeutronStar* b) {
         a->system = nullptr;
         a->dead = true;
         SpawnSupernova(a->pos, a->size * 15.45);
-        Blast(a->pos, 40, 3000, nstars, stars, blackhole);
+        Blast(a->pos, 40, 3000, blackhole);
 
         // Conserve momentum
         Vector3 p1 = Vector3Scale(b->velocity, b->mass);
@@ -563,9 +569,8 @@ void AbsorbDebris(BaseStar* star, Star_System* system) {
     }
 }
 
-// Draws a floating name tag. maxDepth <= 0 means "no distance limit".
-void DrawLabel(const char* text, Vector3 worldPos, const Camera3D& camera,
-                      Vector3 camForward, float maxDepth, bool bh) {
+// maxDepth <= 0 means "no distance limit".
+void DrawLabel(const char* text, Vector3 worldPos, const Camera3D& camera, Vector3 camForward, float maxDepth, bool bh) {
     Vector3 toObj = Vector3Subtract(worldPos, camera.position);
     float   depth = Vector3DotProduct(toObj, camForward);
 
@@ -594,47 +599,54 @@ void MakeCore(BaseStar* s, const char* name) {
 }
 
 // First star in the block becomes the core; the rest orbit it. spin = +1 or -1.
-void BuildGalaxy(std::vector<BaseStar*>& stars, std::vector<NeutronStar*>& nstars, int first, int count, Vector3 centre, Vector3 drift, float spin, const char* coreName) {
-    MakeCore(stars[first], coreName);
-    stars[first]->pos = centre;
-    stars[first]->velocity = drift;
+void BuildGalaxy(int n, Vector3 centre, Vector3 drift, float spin, const char* coreName) {
+    int starCount = STARS_PER_GALAXY;
+    int nstarCount = NEUTRONSTARS_PER_GALAXY;
+    int nebulaCount = NEBULAS_PER_GALAXY;
 
-    for (int i = 1; i < count; i++) {
-        BaseStar* s     = stars[first + i];
-        float     r     = random_float(GALAXY_R_MIN, GALAXY_R_MAX);
-        float     theta = random_float(0.0f, 2.0f * PI);
-        Vector3 radial  = { cosf(theta), 0.0f, sinf(theta) };
+    int starsFirst = STARS_PER_GALAXY*n; int nstarsFirst = NEUTRONSTARS_PER_GALAXY*n; int nebulaFirst = NEBULAS_PER_GALAXY*n;
+
+    MakeCore(stars[starsFirst], coreName);
+    stars[starsFirst]->pos = centre;
+    stars[starsFirst]->velocity = drift;
+
+    for (int i = 0; i < starCount; i++) {
+        if (starsFirst + i >= stars.size()) break;
+        BaseStar* s = stars[starsFirst + i];
+        float r = random_float(GALAXY_R_MIN, GALAXY_R_MAX);
+        float theta = random_float(0.0f, 2.0f * PI);
+        Vector3 radial = { cosf(theta), 0.0f, sinf(theta) };
         Vector3 tangent = { -sinf(theta) * spin, 0.0f, cosf(theta) * spin };
-        float   vCirc   = sqrtf(GRAVITY_G * CORE_MASS / r);
+        float vCirc = sqrtf(GRAVITY_G * CORE_MASS / r);
 
-        s->pos      = Vector3Add(centre, Vector3Scale(radial, r));
+        s->pos = Vector3Add(centre, Vector3Scale(radial, r));
         s->velocity = Vector3Add(drift, Vector3Scale(tangent, vCirc * random_float(0.9f, 1.05f)));
         s->inOrbit  = false;
     }
 
-    for (int i = 0; i < count; i++) {
-        if (first + i >= nstars.size()) break;
-        NeutronStar* s  = nstars[first + i];
-        float     r     = random_float(GALAXY_R_MIN, GALAXY_R_MAX);
-        float     theta = random_float(0.0f, 2.0f * PI);
-        Vector3 radial  = { cosf(theta), 0.0f, sinf(theta) };
+    for (int i = 0; i < nstarCount; i++) {
+        if (nstarsFirst + i >= nstars.size()) break;
+        NeutronStar* s = nstars[nstarsFirst + i];
+        float r = random_float(GALAXY_R_MIN, GALAXY_R_MAX);
+        float theta = random_float(0.0f, 2.0f * PI);
+        Vector3 radial = { cosf(theta), 0.0f, sinf(theta) };
         Vector3 tangent = { -sinf(theta) * spin, 0.0f, cosf(theta) * spin };
-        float   vCirc   = sqrtf(GRAVITY_G * CORE_MASS / r);
+        float vCirc = sqrtf(GRAVITY_G * CORE_MASS / r);
 
-        s->pos      = Vector3Add(centre, Vector3Scale(radial, r));
+        s->pos = Vector3Add(centre, Vector3Scale(radial, r));
         s->velocity = Vector3Add(drift, Vector3Scale(tangent, vCirc * random_float(0.9f, 1.05f)));
     }
 
-    for (int i = 0; i < count; i++) {
-        if (first + i >= NEBULA_LIMIT) break;
-        Nebula* n     = nebulas[first + i];
-        float     r     = random_float(GALAXY_R_MIN, GALAXY_R_MAX);
-        float     theta = random_float(0.0f, 2.0f * PI);
-        Vector3 radial  = { cosf(theta), 0.0f, sinf(theta) };
+    for (int i = 0; i < nebulaCount; i++) {
+        if (nebulaFirst + i >= nebulas.size()) break;
+        Nebula* n = nebulas[nebulaFirst + i];
+        float r = random_float(GALAXY_R_MIN, GALAXY_R_MAX);
+        float theta = random_float(0.0f, 2.0f * PI);
+        Vector3 radial = { cosf(theta), 0.0f, sinf(theta) };
         Vector3 tangent = { -sinf(theta) * spin, 0.0f, cosf(theta) * spin };
-        float   vCirc   = sqrtf(GRAVITY_G * CORE_MASS / r);
+        float vCirc = sqrtf(GRAVITY_G * CORE_MASS / r);
 
-        n->pos      = Vector3Add(centre, Vector3Scale(radial, r));
+        n->pos = Vector3Add(centre, Vector3Scale(radial, r));
         n->velocity = Vector3Add(drift, Vector3Scale(tangent, vCirc * random_float(0.9f, 1.05f)));
     }
 }
