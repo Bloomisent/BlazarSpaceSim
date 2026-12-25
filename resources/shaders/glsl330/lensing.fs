@@ -106,5 +106,5 @@ void main() {
         }
     }
 
-    finalColor = texture(texture0, fragTexCoord) * fragColor;
+    finalColor = texture(texture0, distortedCoord) * fragColor;
 }

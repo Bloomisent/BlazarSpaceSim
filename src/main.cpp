@@ -377,7 +377,6 @@ int main() {
             0.25
         );
 
-        totalTime += dt;
         accumulator += frameDt * timeScale;
 
         int steps = 0;
@@ -387,6 +386,8 @@ int main() {
             UpdateStarsGravityChunked(stars, nstars, galacticCores, chunkManager, static_cast<float>(dt));
 
             // note: other physics updaters can go here
+
+            totalTime += dt;
 
             accumulator -= dt;
             steps++;
