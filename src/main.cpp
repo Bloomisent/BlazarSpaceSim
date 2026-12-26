@@ -859,7 +859,7 @@ int main() {
                                 if (!ptr->dead && Vector3Distance(ptr->pos, cam.position) < view_out) {
                                     SetMaterialTexture(&planetModel.materials[0], MATERIAL_MAP_DIFFUSE, *planetTexture);
                                     DrawModel(planetModel, ptr->pos, ptr->radius, ptr->color);
-                                    DrawSphereEx(ptr->pos, ptr->radius, 9, 9, ptr->color);
+                                    //DrawSphereEx(ptr->pos, ptr->radius, 9, 9, ptr->color);
                                 }
                             }, p);
                         }
