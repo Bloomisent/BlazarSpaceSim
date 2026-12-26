@@ -5,6 +5,7 @@
 #include <variant>
 #include <unordered_map>
 #include <cstdio>
+#include <cstdint>
 
 #include "config.h"
 #include "tween.h"
