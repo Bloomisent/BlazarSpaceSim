@@ -5,11 +5,11 @@
 #include "../include/core/spacemath.h"
 
 extern SupernovaEffect supernovas[];
-extern std::vector<BaseStar*> stars;
+extern std::vector<Star*> stars;
 extern std::vector<NeutronStar*>  nstars;
 extern std::vector<Nebula*> nebulas;
 
-extern BaseStar* blackhole;
+extern Star* blackhole;
 
 float random_float(float min, float max) {
     return min + (rand() / (float)RAND_MAX) * (max - min);
