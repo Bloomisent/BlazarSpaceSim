@@ -93,6 +93,11 @@ int main() {
         UnloadImage(glow);
     }
 
+    Music background = LoadMusicStream("resources/audio/ambient.mp3");
+    SetMusicVolume(background, 0.45f);
+
+    PlayMusicStream(background);
+
     const Color DEFAULT_STAR_COLOR = WHITE;
     const Color PALE_YELLOW = { 255, 255, 197, 255 };
 
@@ -412,8 +417,9 @@ int main() {
     UnloadImage(starImg);
 
     while (!WindowShouldClose()) {
-        const double frameDt = std::min(static_cast<double>(GetFrameTime()), 0.25);
+        UpdateMusicStream(background);
 
+        const double frameDt = std::min(static_cast<double>(GetFrameTime()), 0.25);
         accumulator += frameDt * timeScale;
 
         int steps = 0;
@@ -994,6 +1000,8 @@ int main() {
     UnloadTexture(*starTexture);
     unitSphere.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture = { 0 };
     UnloadModel(unitSphere);
+
+    UnloadMusicStream(background);
 
     UnloadTexture(starlight);
     UnloadRenderTexture(target);
