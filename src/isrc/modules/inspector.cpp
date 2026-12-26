@@ -3,7 +3,7 @@
 #include "../../include/modules/inspector.h"
 
 #define RAYGUI_IMPLEMENTATION
-#include "../../include/raygui.h"
+#include "../../include/raylib/raygui.h"
 
 BodyInspector::BodyInspector() = default;
 
