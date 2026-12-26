@@ -2,44 +2,48 @@
 
 #include <raylib.h>
 
-constexpr int   SCREEN_WIDTH  = 1350;
-constexpr int   SCREEN_HEIGHT = 1050;
+constexpr int SCREEN_WIDTH  = 1350;
+constexpr int SCREEN_HEIGHT = 1050;
 
-constexpr int   GALAXY_COUNT = 5;
-constexpr int   STARS_PER_GALAXY = 100;      // raise to 60+ for better tails
-constexpr int   NEUTRONSTARS_PER_GALAXY = 35;
-constexpr int   NEBULAS_PER_GALAXY = 20;
+constexpr int GALAXY_COUNT = 5;
+constexpr int STARS_PER_GALAXY = 100;      // raise to 60+ for better tails
+constexpr int NEUTRONSTARS_PER_GALAXY = 35;
+constexpr int NEBULAS_PER_GALAXY = 20;
 
 constexpr float CORE_MASS = 1850000.0f;
 constexpr float GALAXY_R_MIN = 10000.0f;
 constexpr float GALAXY_R_MAX = 50000.0f;
 
-constexpr int   NEBULA_LIMIT = GALAXY_COUNT * NEBULAS_PER_GALAXY;
+constexpr int NEBULA_LIMIT = GALAXY_COUNT * NEBULAS_PER_GALAXY;
 constexpr float NEBULA_BASE_RADIUS = 50.0f;
 constexpr float NEBULA_MAX_RADIUS  = 145.0f;
 
-constexpr int   NEUTRONSTAR_LIMIT = GALAXY_COUNT * NEUTRONSTARS_PER_GALAXY;
+constexpr int NEUTRONSTAR_LIMIT = GALAXY_COUNT * NEUTRONSTARS_PER_GALAXY;
 constexpr float NEUTRONSTAR_BASE_RADIUS = 0.15f;
 constexpr float NEUTRONSTAR_MAX_RADIUS  = 1.0f;
 
-constexpr int   STAR_LIMIT = GALAXY_COUNT * STARS_PER_GALAXY;
+constexpr int STAR_LIMIT = GALAXY_COUNT * STARS_PER_GALAXY;
 constexpr float STAR_BASE_RADIUS = 8.0f;
 constexpr float STAR_MAX_RADIUS  = 45.0f;
 
-constexpr int   PLANET_LIMIT = 5;
-constexpr float PLANET_BASE_RADIUS = 0.15f;
-constexpr float PLANET_MAX_RADIUS  = 0.95f;
+constexpr int PLANET_LIMIT = 6;
+constexpr int ROGUE_PLANET_LIMIT = 540;
+constexpr float GAS_PLANET_BASE_RADIUS = 0.55f;
+constexpr float GAS_PLANET_MAX_RADIUS  = 1.35f;
 
-constexpr int   MOON_LIMIT = 5;
+constexpr float ROCKY_PLANET_BASE_RADIUS = 0.15f;
+constexpr float ROCKY_PLANET_MAX_RADIUS  = 0.55f;
+
+constexpr int MOON_LIMIT = 5;
 constexpr float MOON_BASE_RADIUS = 0.025f;
 constexpr float MOON_MAX_RADIUS = 0.10f;
 
-constexpr int   ASTEROID_LIMIT = 15;
+constexpr int ASTEROID_LIMIT = 15;
 constexpr float ASTEROID_BASE_RADIUS = 0.001f;
 constexpr float ASTEROID_MAX_RADIUS  = 0.0249f;
 
-constexpr int   MAX_SUPERNOVAS = 32;
-constexpr int   MAX_LENSES = 8;
+constexpr int MAX_SUPERNOVAS = 32;
+constexpr int MAX_LENSES = 8;
 
 constexpr float SUPERNOVA_MAX_SCALE = 150.0f;
 constexpr const char* SUPERNOVA_CLOUD_FILE = "resources/meshes/supernova_cloud.bin";

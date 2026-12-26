@@ -13,3 +13,4 @@ Color random_color();
 void generate_random_name(char* out_name, int max_len);
 
 bool IsPointInCameraView(Vector3 point, Camera3D camera);
+Texture2D GenerateGasGiantTexture(unsigned int seed);

@@ -19,6 +19,7 @@ struct Nebula;
 
 const int CHUNK_SIZE = 12050;
 extern Texture2D* starTexture;
+extern Texture2D* planetTexture;
 
 struct ChunkCoord {
     int32_t x, y, z;
@@ -97,7 +98,7 @@ struct Star {
     float mass;
     int phase;
     int mass_changed;
-    float age;          // float so aging is framerate-independent
+    float age; // float so aging is framerate-independent
     Star_System* system;
     bool inOrbit;
     bool dead;
@@ -105,9 +106,10 @@ struct Star {
     OrbitElements orbit;
     ChunkCoord currentChunk;
     Texture* texture = starTexture;
+    bool SuperMassive_Blackhole = false;
 };
 
-struct Planet {
+struct GasPlanet {
     char name[16];
     char full_name[100];
     Vector3 pos;
@@ -116,6 +118,22 @@ struct Planet {
     float radius;
     float original_mass;
     float mass;
+    Texture* texture = planetTexture;
+    OrbitElements orbit;
+    int age;
+    bool dead;
+};
+
+struct RockyPlanet {
+    char name[16];
+    char full_name[100];
+    Vector3 pos;
+    Vector3 velocity;
+    Color color;
+    float radius;
+    float original_mass;
+    float mass;
+    Texture* texture = starTexture;
     OrbitElements orbit;
     int age;
     bool dead;
@@ -127,7 +145,7 @@ struct Moon {
     Vector3 pos;
     Vector3 velocity;
     Color color;
-    Planet* parent;
+    std::variant<GasPlanet*, RockyPlanet*> parent;
     float radius;
     float original_mass;
     float mass;
@@ -152,7 +170,7 @@ struct Asteroid {
 
 struct Star_System {
     Star* central_star = nullptr;
-    std::vector<Planet*>   planets;
+    std::vector<std::variant<GasPlanet*, RockyPlanet*>>   planets;
     std::vector<Moon*>     moons;
     std::vector<Asteroid*> asteroids;
     int age = 0;
@@ -167,13 +185,16 @@ struct SupernovaEffect {
 
 template <typename T>
 void InitNames(T* object, const char* name, const char* suffix) {
-    snprintf(object->name, sizeof(object->name),      "%s", name);
+    snprintf(object->name, sizeof(object->name), "%s", name);
     snprintf(object->full_name, sizeof(object->full_name), "%s%s", name, suffix);
 }
+
+Texture2D GenerateGasGiantTexture(unsigned int seed);
 
 Nebula* Nebula_Create(const char* name, Vector3 pos, Color color, Vector3 velocity, float radius, float mass, int age);
 NeutronStar* NeutronStar_Create(const char* name, Vector3 pos, Color color, Vector3 velocity, float radius, float mass, int age);
 Star* Star_Create(const char* name, Vector3 pos, Color color, Vector3 velocity, float radius, float mass, Star_System* star_system, int age, Texture* texture = starTexture);
-Planet* Planet_Create(const char* name, Vector3 pos, Color color, Vector3 velocity, float radius, float mass, int age);
-Moon* Moon_Create(const char* name, Vector3 pos, Color color, Vector3 velocity, float radius, float mass, Planet* parent, int age);
+GasPlanet* GasPlanet_Create(const char* name, Vector3 pos, Color color, Vector3 velocity, float radius, float mass, int age);
+RockyPlanet* RockyPlanet_Create(const char* name, Vector3 pos, Color color, Vector3 velocity, float radius, float mass, int age);
+Moon* Moon_Create(const char* name, Vector3 pos, Color color, Vector3 velocity, float radius, float mass, std::variant<GasPlanet*, RockyPlanet*> parent, int age);
 Asteroid* Asteroid_Create(const char* name, Vector3 pos, Color color, Vector3 velocity, float radius, float mass, int age);

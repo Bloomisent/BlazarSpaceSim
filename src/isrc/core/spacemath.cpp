@@ -1,5 +1,7 @@
 #include <raylib.h>
 #include <cmath>
+#include <valarray>
+#include <variant>
 
 #include "../../include/utilities.h"
 #include "../../include/core/spacemath.h"
@@ -364,15 +366,19 @@ void UpdateSystemOrbits(Star_System* system, Star* star, Star* black_hole, float
         star->pos   = Vector3Add(black_hole->pos, rel);
     }
 
-    for (Planet* planet : system->planets) {
-        if (planet->dead) continue;
-        planet->pos = Vector3Add(star->pos, GetKeplerPosition(planet->orbit, star->mass, t));
+    for (std::variant<GasPlanet*, RockyPlanet*> planet : system->planets) {
+        std::visit([&](auto* ptr) {
+            if (ptr->dead) return;
+            ptr->pos = Vector3Add(star->pos, GetKeplerPosition(ptr->orbit, star->mass, t));
+        }, planet);
     }
 
     for (Moon* moon : system->moons) {
         if (moon->dead) continue;
-        if (moon->parent->dead) { moon->dead = true; continue; }   // parent swallowed
-        moon->pos = Vector3Add(moon->parent->pos, GetKeplerPosition(moon->orbit, moon->parent->mass, t));
+        std::visit([&](auto* ptr) {
+            if (ptr->dead) { moon->dead = true; return; }   // parent swallowed
+            moon->pos = Vector3Add(ptr->pos, GetKeplerPosition(moon->orbit, ptr->mass, t));
+        }, moon->parent);
     }
 
     for (Asteroid* asteroid : system->asteroids) {
@@ -395,12 +401,12 @@ void MergeStars(Star* a, Star* b) {
         Star_System* from = loser->system;
         Star_System* to   = winner->system;
         if (from != nullptr && to != nullptr && from != to) {
-            for (Planet* planet : from->planets) {
-                if (!planet->dead) {
-                    RandomizeOrbit(planet->orbit,
-                                   winner->radius * 5.0f + random_float(6, 15) * 85.0f,
-                                   0.01f, 0.08f, 0.1f);
-                }
+            for (std::variant<GasPlanet*, RockyPlanet*> planet : from->planets) {
+                std::visit([&](auto* ptr) {
+                    if (!ptr->dead) {
+                        RandomizeOrbit(ptr->orbit, winner->radius * 5.0f + random_float(6, 15) * 85.0f, 0.01f, 0.08f, 0.1f);
+                    }
+                }, planet);
                 to->planets.push_back(planet);
             }
             for (Asteroid* asteroid : from->asteroids) {
@@ -432,12 +438,12 @@ void MergeStars(Star* a, Star* b) {
         Star_System* from = loser->system;
         Star_System* to   = winner->system;
         if (from != nullptr && to != nullptr && from != to) {
-            for (Planet* planet : from->planets) {
-                if (!planet->dead) {
-                    RandomizeOrbit(planet->orbit,
-                                   winner->radius * 5.0f + random_float(6, 15) * 85.0f,
-                                   0.01f, 0.08f, 0.1f);
-                }
+            for (std::variant<GasPlanet*, RockyPlanet*> planet: from->planets) {
+                std::visit([&](auto* ptr) {
+                    if (!ptr->dead) {
+                        RandomizeOrbit(ptr->orbit, winner->radius * 5.0f + random_float(6, 15) * 85.0f, 0.01f, 0.08f, 0.1f);
+                    }
+                }, planet);
                 to->planets.push_back(planet);
             }
             for (Asteroid* asteroid : from->asteroids) {
@@ -518,7 +524,11 @@ void MergeStars(Star* a, NeutronStar* b) {
     } else {
         Star_System* from = a->system;
         if (from != nullptr) {
-            for (auto x : from->planets) delete x;
+            for (auto x : from->planets) {
+                std::visit([&](auto* ptr) {
+                    delete ptr;
+                }, x);
+            }
             for (auto x : from->moons) delete x;
             for (auto x : from->asteroids) delete x;
             from->planets.clear();
@@ -542,12 +552,14 @@ void MergeStars(Star* a, NeutronStar* b) {
 }
 
 void AbsorbDebris(Star* star, Star_System* system) {
-    for (Planet* planet : system->planets) {
-        if (star->dead || planet->dead) continue;
-        if (CheckCollisionSpheres(star->pos, star->radius, planet->pos, planet->radius)) {
-            planet->dead = true;
-            star->mass  += planet->mass;
-        }
+    for (std::variant<GasPlanet*, RockyPlanet*> planet : system->planets) {
+        std::visit([&](auto* ptr) {
+            if (star->dead || ptr->dead) return;
+            if (CheckCollisionSpheres(star->pos, star->radius, ptr->pos, ptr->radius)) {
+                ptr->dead = true;
+                star->mass  += ptr->mass;
+            }
+        }, planet);
     }
     for (Moon* moon : system->moons) {
         if (star->dead || moon->dead) continue;
@@ -617,7 +629,7 @@ void BuildGalaxy(int n, Vector3 centre, Vector3 drift, float spin, const char* c
     int nstarCount = NEUTRONSTARS_PER_GALAXY;
     int nebulaCount = NEBULAS_PER_GALAXY;
 
-    int starsFirst = STARS_PER_GALAXY*n; int nstarsFirst = NEUTRONSTARS_PER_GALAXY*n; int nebulaFirst = NEBULAS_PER_GALAXY*n;
+    int starsFirst = (STARS_PER_GALAXY*n)+1; int nstarsFirst = NEUTRONSTARS_PER_GALAXY*n; int nebulaFirst = NEBULAS_PER_GALAXY*n;
 
     MakeCore(stars[starsFirst], coreName);
     stars[starsFirst]->pos = centre;

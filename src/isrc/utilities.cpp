@@ -52,3 +52,52 @@ bool IsPointInCameraView(Vector3 point, Camera3D camera) {
 
     return (screenPos.x >= 0 && screenPos.x <= GetScreenWidth() && screenPos.y >= 0 && screenPos.y <= GetScreenHeight());
 }
+
+Texture2D GenerateGasGiantTexture(unsigned int seed) {
+    constexpr int WIDTH = 1024;
+    constexpr int HEIGHT = 512;
+
+    Image image = GenImageColor(WIDTH, HEIGHT, WHITE);
+
+    SetRandomSeed(seed);
+
+    Color colors[] = {
+        { 190, 125, 75, 255 },
+        { 220, 170, 110, 255 },
+        { 235, 205, 155, 255 },
+        { 160, 100, 65, 255 },
+        { 245, 220, 180, 255 }
+    };
+
+    float phase = random_float(0.0f, 6.28f);
+    float frequency = random_float(35.0f, 55.0f);
+
+    for (int y = 0; y < HEIGHT; y++)
+    {
+        for (int x = 0; x < WIDTH; x++)
+        {
+            float u = (float)x / WIDTH;
+            float v = (float)y / HEIGHT;
+
+            // Horizontal atmospheric bands.
+            float band = sinf(v * frequency + phase);
+
+            // Distort the bands slightly.
+            float distortion =
+                sinf(u * 18.0f + v * 12.0f) * 0.15f;
+
+            band += distortion;
+
+            int index = (int)((band + 1.0f) * 2.5f);
+            index = Clamp(index, 0, 4);
+
+            ImageDrawPixel(&image, x, y, colors[index]);
+        }
+    }
+
+    Texture2D texture = LoadTextureFromImage(image);
+
+    UnloadImage(image);
+
+    return texture;
+}

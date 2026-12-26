@@ -54,9 +54,9 @@ Star* Star_Create(const char* name, Vector3 pos, Color color, Vector3 velocity, 
     return object;
 }
 
-Planet* Planet_Create(const char* name, Vector3 pos, Color color, Vector3 velocity, float radius, float mass, int age) {
-    Planet* object = new Planet();
-    InitNames(object, name, " | Planet");
+GasPlanet* GasPlanet_Create(const char* name, Vector3 pos, Color color, Vector3 velocity, float radius, float mass, int age) {
+    GasPlanet* object = new GasPlanet();
+    InitNames(object, name, " | Gas Planet");
     object->pos = pos;
     object->velocity = velocity;
     object->color = color;
@@ -69,7 +69,22 @@ Planet* Planet_Create(const char* name, Vector3 pos, Color color, Vector3 veloci
     return object;
 }
 
-Moon* Moon_Create(const char* name, Vector3 pos, Color color, Vector3 velocity, float radius, float mass, Planet* parent, int age) {
+RockyPlanet* RockyPlanet_Create(const char* name, Vector3 pos, Color color, Vector3 velocity, float radius, float mass, int age) {
+    RockyPlanet* object = new RockyPlanet();
+    InitNames(object, name, " | Rocky Planet");
+    object->pos = pos;
+    object->velocity = velocity;
+    object->color = color;
+    object->radius = radius;
+    object->original_mass = mass;
+    object->mass = mass;
+    object->age = age;
+    object->dead = false;
+    object->orbit = {};
+    return object;
+}
+
+Moon* Moon_Create(const char* name, Vector3 pos, Color color, Vector3 velocity, float radius, float mass, std::variant<GasPlanet*, RockyPlanet*> parent, int age) {
     Moon* object = new Moon();
     InitNames(object, name, " | Moon");
     object->pos = pos;

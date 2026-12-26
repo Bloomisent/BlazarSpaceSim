@@ -14,7 +14,8 @@ enum class SpawnMode {
 enum CelestialObject {
     CO_ASTEROID,
     CO_MOON,
-    CO_PLANET,
+    CO_ROCKY_PLANET,
+    CO_GAS_PLANET,
     CO_STAR,
     CO_NEUTRON_STAR,
     CO_NEBULA,

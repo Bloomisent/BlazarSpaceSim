@@ -37,13 +37,13 @@ struct BodyData {
     std::vector<PropertyRow> motionProps;
     std::vector<PropertyRow> climateProps;
     std::vector<PropertyRow> materialProps;
-    std::variant<std::monostate, Asteroid*, Moon*, Planet*, Star*, NeutronStar*, Nebula*> CelestialBody; // star, planet, etc.
+    std::variant<std::monostate, Asteroid*, Moon*, RockyPlanet*, GasPlanet*, Star*, NeutronStar*, Nebula*> CelestialBody; // star, planet, etc.
 };
 
 struct BodyVisuals {
-    decltype(Planet::pos) pos;
-    decltype(Planet::radius) radius;
-    decltype(Planet::color) color;
+    decltype(GasPlanet::pos) pos;
+    decltype(GasPlanet::radius) radius;
+    decltype(GasPlanet::color) color;
 };
 
 std::optional<BodyVisuals> getVisuals(const auto& variant) {
