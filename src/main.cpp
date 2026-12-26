@@ -175,6 +175,10 @@ int main() {
                 int planet_moons = rand() % (MOON_LIMIT + 1);
 
                 std::visit([&](auto* ptr) {
+                    *ptr->texture = GenerateGasGiantTexture(GetRandomValue(0, 100000));
+                }, planet);
+            } else {
+                std::visit([&](auto* ptr) {
                     ptr->texture = planetTexture;
                 }, planet);
             }
@@ -857,7 +861,7 @@ int main() {
                         for (std::variant<GasPlanet*, RockyPlanet*> p : star->system->planets) {
                             std::visit([&](const auto* ptr) {
                                 if (!ptr->dead && Vector3Distance(ptr->pos, cam.position) < view_out) {
-                                    SetMaterialTexture(&planetModel.materials[0], MATERIAL_MAP_DIFFUSE, *planetTexture);
+                                    SetMaterialTexture(&planetModel.materials[0], MATERIAL_MAP_DIFFUSE, (ptr->texture == nullptr) ? *planetTexture : *ptr->texture);
                                     DrawModel(planetModel, ptr->pos, ptr->radius, ptr->color);
                                     //DrawSphereEx(ptr->pos, ptr->radius, 9, 9, ptr->color);
                                 }
