@@ -19,13 +19,13 @@ Vector3 ChunkManager::ChunkToWorldCorner(ChunkCoord coord) {
 }
 
 // Call once after UpdateStarsGravity()
-void ChunkManager::UpdateBuckets(const std::vector<BaseStar*>& stars, const std::vector<NeutronStar*>& nstars, const std::vector<Nebula*>& nebulas) {
+void ChunkManager::UpdateBuckets(const std::vector<Star*>& stars, const std::vector<NeutronStar*>& nstars, const std::vector<Nebula*>& nebulas) {
     // Clear vectors but keep allocated capacity to avoid frame stutter
     for (auto& [coord, chunk] : chunks) {
         chunk.bodies.clear();
     }
 
-    for (BaseStar* s : stars) {
+    for (Star* s : stars) {
         if (s && !s->dead) chunks[WorldToChunk(s->pos)].bodies.push_back(s);
     }
     for (NeutronStar* ns : nstars) {

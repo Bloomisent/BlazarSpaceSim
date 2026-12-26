@@ -28,15 +28,19 @@
 //  Data
 // ----------------------------------------------------------------------------
 
-std::vector<BaseStar*>     stars(STAR_LIMIT, nullptr);
-std::vector<NeutronStar*>  nstars(NEUTRONSTAR_LIMIT, nullptr);
-std::vector<Nebula*>     nebulas(STAR_LIMIT, nullptr);
+std::vector<Star*> stars(STAR_LIMIT, nullptr);
+std::vector<NeutronStar*> nstars(NEUTRONSTAR_LIMIT, nullptr);
+std::vector<Nebula*> nebulas(NEBULA_LIMIT, nullptr);
 
-BaseStar* blackhole;
+Star* blackhole;
 SupernovaEffect supernovas[MAX_SUPERNOVAS] = {};
 ChunkManager chunkManager;
 
-Texture2D* x;
+// -----------------------------------------------------------------------------
+//  Textures
+// -----------------------------------------------------------------------------
+
+Texture2D* starTexture;
 
 // ----------------------------------------------------------------------------
 //  Supernova effects
@@ -98,12 +102,12 @@ int main() {
     //
     // Star Texture
     Image img = GenImageCellular(512, 512, 64);
-    x = (Texture2D*)malloc(1 * sizeof(Texture2D));
-    *x = LoadTextureFromImage(img);
+    starTexture = (Texture2D*)malloc(1 * sizeof(Texture2D));
+    *starTexture = LoadTextureFromImage(img);
     UnloadImage(img);
 
     Model unitSphere = LoadModelFromMesh(GenMeshSphere(1.0f, 32, 32));
-    SetTextureFilter(*x, TEXTURE_FILTER_BILINEAR);
+    SetTextureFilter(*starTexture, TEXTURE_FILTER_BILINEAR);
 
     for (int s = 0; s < STAR_LIMIT; s++) {
         char  temp_name[16];
@@ -112,17 +116,17 @@ int main() {
         float age = (int)random_float(1.0f, 55.0f);
 
         generate_random_name(temp_name, sizeof(temp_name));
-        size = STAR_BASE_SIZE + (STAR_MAX_SIZE - STAR_BASE_SIZE) * powf(random_float(0.0f, 1.0f), 3.0f);
+        size = STAR_BASE_RADIUS + (STAR_MAX_RADIUS - STAR_BASE_RADIUS) * powf(random_float(0.0f, 1.0f), 3.0f);
 
         Vector3 star_pos = random_pos();
         star_pos.y = FLAT_PLANE;
 
-        stars[s] = BaseStar_Create(temp_name, star_pos, DEFAULT_STAR_COLOR, (Vector3){ 0.0f, 0.0f, 0.0f }, size, size * 140.0f, nullptr, age, x);
+        stars[s] = Star_Create(temp_name, star_pos, DEFAULT_STAR_COLOR, (Vector3){ 0.0f, 0.0f, 0.0f }, size, size * 140.0f, nullptr, age, starTexture);
 
         Star_System* system = new Star_System();
-        star_systems[s]     = system;
+        star_systems[s] = system;
         system->central_star = stars[s];
-        system->age          = age;
+        system->age = age;
         system->planets.reserve(PLANET_LIMIT);
         system->moons.reserve(PLANET_LIMIT * MOON_LIMIT);
         system->asteroids.reserve(ASTEROID_LIMIT);
@@ -131,35 +135,32 @@ int main() {
         // Planets (and moons)
         for (int p = 0; p < PLANET_LIMIT; p++) {
             generate_random_name(temp_name, sizeof(temp_name));
-            size = random_float(PLANET_BASE_SIZE, PLANET_MAX_SIZE);
+            size = random_float(PLANET_BASE_RADIUS, PLANET_MAX_RADIUS);
 
             Planet* planet = Planet_Create(temp_name, { 0 }, random_color(), { 0 }, size, size * 10.0f, 0);
             system->planets.push_back(planet);
-            RandomizeOrbit(planet->orbit, stars[s]->size * 5.0f + (p + 1) * 235.0f,
-                           0.01f, 0.15f, 0.05f);
+            RandomizeOrbit(planet->orbit, stars[s]->radius * 5.0f + (p + 1) * 235.0f, 0.01f, 0.15f, 0.05f);
 
             int planet_moons = rand() % (MOON_LIMIT + 1);
 
             for (int m = 0; m < planet_moons; m++) {
                 generate_random_name(temp_name, sizeof(temp_name));
-                size = random_float(MOON_BASE_SIZE, MOON_MAX_SIZE);
+                size = random_float(MOON_BASE_RADIUS, MOON_MAX_RADIUS);
 
                 Moon* moon = Moon_Create(temp_name, { 0 }, random_color(), { 0 }, size, size * 10.0f, planet, 0);
                 system->moons.push_back(moon);
-                RandomizeOrbit(moon->orbit, planet->size * 10.0f + (m + 1) * 12.0f,
-                               0.01f, 0.08f, 0.1f);
+                RandomizeOrbit(moon->orbit, planet->radius * 10.0f + (m + 1) * 12.0f, 0.01f, 0.08f, 0.1f);
             }
         }
 
         // Asteroids
         for (int a = 0; a < ASTEROID_LIMIT; a++) {
             generate_random_name(temp_name, sizeof(temp_name));
-            size = random_float(ASTEROID_BASE_SIZE, ASTEROID_MAX_SIZE);
+            size = random_float(ASTEROID_BASE_RADIUS, ASTEROID_MAX_RADIUS);
 
             Asteroid* asteroid = Asteroid_Create(temp_name, { 0 }, BROWN, { 0 }, size, size * 10.0f, 0);
             system->asteroids.push_back(asteroid);
-            RandomizeOrbit(asteroid->orbit, stars[s]->size * 12.0f + (a + 1) * 35.0f,
-                           0.05f, 0.35f, 0.25f);
+            RandomizeOrbit(asteroid->orbit, stars[s]->radius * 12.0f + (a + 1) * 35.0f, 0.05f, 0.35f, 0.25f);
         }
     }
 
@@ -170,7 +171,7 @@ int main() {
         char temp_name[16];
         generate_random_name(temp_name, sizeof(temp_name));
 
-        float   size = random_float(NEUTRONSTAR_BASE_SIZE, NEUTRONSTAR_MAX_SIZE);
+        float   size = random_float(NEUTRONSTAR_BASE_RADIUS, NEUTRONSTAR_MAX_RADIUS);
         Vector3 pos  = random_pos();
         pos.y = FLAT_PLANE;
 
@@ -185,7 +186,7 @@ int main() {
         char temp_name[16];
         generate_random_name(temp_name, sizeof(temp_name));
 
-        float   size = random_float(NEBULA_BASE_SIZE, NEBULA_MAX_SIZE);
+        float   size = random_float(NEBULA_BASE_RADIUS, NEBULA_MAX_RADIUS);
         Vector3 pos  = random_pos();
         pos.y = FLAT_PLANE;
 
@@ -193,8 +194,7 @@ int main() {
 
         Color c = random_color();
         c.a = 90;
-        nebulas[n] = Nebula_Create(temp_name, pos, c, velocity,
-                                       size, size * 450.0f, 0);
+        nebulas[n] = Nebula_Create(temp_name, pos, c, velocity, size, size * 450.0f, 0);
     }
 
     // ------------------------------------------------------------------------
@@ -210,7 +210,7 @@ int main() {
     BuildGalaxy(2, { (-separation / GALAXY_COUNT) * 2, random_float(-54, 65),  (fmod(rand() + 1.0f, impact)) / (GALAXY_COUNT-1) }, { rel / 3, 0, 0 },  1.0f, "Triangulum");
 
     blackhole = stars[0];
-    std::vector<BaseStar*> galacticCores = {
+    std::vector<Star*> galacticCores = {
         stars[0],                    // Andromeda Core
         stars[STARS_PER_GALAXY],     // Milky Way Core
         stars[STARS_PER_GALAXY * 2]  // Triangulum Core
@@ -315,8 +315,8 @@ int main() {
     bool view_stars = false;
 
     int current_star_index = 1; // 0 is root
-    BaseStar* current_star = stars[current_star_index];
-    BaseStar* cam_viewed_star = nullptr;
+    Star* current_star = stars[current_star_index];
+    Star* cam_viewed_star = nullptr;
 
     bool can_move = true;
 
@@ -342,7 +342,7 @@ int main() {
     BodyData* body = new BodyData();
     body->name = std::string(current_star->name);
     body->mass = std::to_string(current_star->mass/57.5);
-    body->radius = std::to_string(current_star->size);
+    body->radius = std::to_string(current_star->radius/45.0f);
     body->age = std::to_string(current_star->age/10000);
 
     Vector3 vel = current_star->velocity;
@@ -366,10 +366,10 @@ int main() {
 
     SpawnDrawer store;
     std::vector<SpawnPreset> presets = {
-        { "Small Moon",   3, 0, {}, WHITE,                  true  },
-        { "Earth",        2, 0, {}, {  70, 130, 220, 255 }, false },
-        { "Jupiter",      2, 0, {}, {  70, 130, 220, 255 }, false },
-        { "Sun",          1, 0, {}, { 255, 200,  60, 255 }, false }
+        { "Small Moon",   3, 0, {},  WHITE, true, CO_MOON, MOON_BASE_RADIUS*4.5, MOON_BASE_RADIUS/3  },
+        { "Earth",        2, 0, {}, {  70, 130, 220, 255 }, false, CO_PLANET, PLANET_BASE_RADIUS*1.45, PLANET_BASE_RADIUS },
+        { "Jupiter",      2, 0, {}, {  70, 130, 220, 255 }, false, CO_PLANET, PLANET_BASE_RADIUS*15, PLANET_BASE_RADIUS*5.25 },
+        { "Sun",          1, 0, {}, { 255, 200,  60, 255 }, false, CO_STAR, 57.5, 13.5 }
     };
     Rectangle inspectorBounds = (Rectangle){ SCREEN_WIDTH-350, 0, 350, SCREEN_HEIGHT };
     Rectangle objectStoreBounds = (Rectangle){ 0, SCREEN_HEIGHT-325.0f, SCREEN_WIDTH-inspectorBounds.width, 325.0f };
@@ -391,36 +391,28 @@ int main() {
     skybox.materials[0].shader = LoadShader("resources/shaders/glsl330/skybox.vs", "resources/shaders/glsl330/skybox.fs");
     SetShaderValue(skybox.materials[0].shader, GetShaderLocation(skybox.materials[0].shader, "environmentMap"), (int[1]){ MATERIAL_MAP_CUBEMAP }, SHADER_UNIFORM_INT);
 
-    // Generates a crisp, seamless 6-face starfield cubemap in memory
-    int size = 1024; // Resolution per cube face
+    int size = 1024;
     Image starImg = GenImageColor(size * 6, size, BLACK);
 
-    for (int i = 0; i < 4000; i++)
-    {
+    for (int i = 0; i < 4000; i++) {
         int x = GetRandomValue(0, (size * 6) - 1);
         int y = GetRandomValue(0, size - 1);
         unsigned char brightness = (unsigned char)GetRandomValue(120, 255);
 
-        // Slight realistic colour tint (cool blue, pure white, or warm gold)
         Color starColor = (Color){ brightness, brightness, brightness, 255 };
-        if (i % 5 == 0) starColor.b = 255;       // Subtle blue tint
-        else if (i % 7 == 0) starColor.r = 255;  // Subtle warm tint
+        if (i % 5 == 0) starColor.b = 255;
+        else if (i % 7 == 0) starColor.r = 255;
 
         ImageDrawPixel(&starImg, x, y, starColor);
 
-        // Make ~10% of stars slightly larger (2x2)
-        if (i % 10 == 0 && x + 1 < size * 6 && y + 1 < size)
-            ImageDrawRectangle(&starImg, x, y, 2, 2, starColor);
+        if (i % 10 == 0 && x + 1 < size * 6 && y + 1 < size) ImageDrawRectangle(&starImg, x, y, 2, 2, starColor);
     }
 
     skybox.materials[0].maps[MATERIAL_MAP_CUBEMAP].texture = LoadTextureCubemap(starImg, CUBEMAP_LAYOUT_LINE_HORIZONTAL);
     UnloadImage(starImg);
 
     while (!WindowShouldClose()) {
-        const double frameDt = std::min(
-            static_cast<double>(GetFrameTime()),
-            0.25
-        );
+        const double frameDt = std::min(static_cast<double>(GetFrameTime()), 0.25);
 
         accumulator += frameDt * timeScale;
 
@@ -450,7 +442,7 @@ int main() {
             ClearBackground(BLACK);
             BeginMode3D(previewCam);
                 if (auto vis = getVisuals(body->CelestialBody)) {
-                    DrawSphereEx({0.0f, 0.0f, 0.0f}, (int)(vis->size / 3) % 2, 6, 6, vis->color);
+                    DrawSphereEx({0.0f, 0.0f, 0.0f}, (int)(vis->radius / 3) % 2, 6, 6, vis->color);
                 } else {
                     DrawSphereWires({ 0.0f, 0.0f, 0.0f }, 1.41f, 16, 16, DARKBLUE);
                 }
@@ -477,10 +469,28 @@ int main() {
         if (IsKeyDown(KEY_O)) CAMERA_SPEED += 55;
         if (IsKeyDown(KEY_L)) CAMERA_SPEED -= 55;
 
-        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !CheckCollisionPointRec(GetMousePosition(), objectStoreBounds)) {
+        Vector2 mouseToPos = GetMousePosition();
+
+        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !CheckCollisionPointRec(mouseToPos, objectStoreBounds)) {
             const SpawnConfig& cfg = store.GetConfig();
             const SpawnPreset& chosen = presets[cfg.selectedPresetIndex];
-            // TODO: store, do it soon jackass
+            // TODO: store, do it soon jackass (i am, dumb fuck)
+
+            CelestialObject type = chosen.type;
+            float mass = chosen.mass;
+            float radius = chosen.radius;
+            std::string name = chosen.name;
+
+            Ray mouseRay = GetScreenToWorldRay(mouseToPos, cam);
+            Vector3 mouseToWorld = Vector3Add(mouseRay.position, Vector3Scale(mouseRay.direction, 500));
+
+            if (type == CO_STAR) {
+                Star* newborn = Star_Create(name.c_str(), mouseToWorld, YELLOW, (Vector3){ 0.0f, 0.0f, 0.0f }, size, mass, nullptr, 0, starTexture);
+                stars.push_back(newborn);
+            } else if (type == CO_PLANET) {
+                Planet* newborn = Planet_Create(name.c_str(), mouseToWorld, BLUE, (Vector3){ 0.0f, 0.0f, 0.0f }, size, mass, 0);
+                stars[0]->system->planets.push_back(newborn);
+            }
         }
 
         if (IsMouseButtonPressed(MOUSE_RIGHT_BUTTON)) { DisableCursor(); }
@@ -502,7 +512,7 @@ int main() {
                 starOrbitPitch = 0.25f;
 
                 starOrbitDistance = std::max(
-                    current_star->size * 17.0f,
+                    current_star->radius * 17.0f,
                     20.0f
                 );
             }
@@ -518,7 +528,7 @@ int main() {
 
                 body->name = std::string(current_star->name);
                 body->mass = std::to_string(current_star->mass/57.5);
-                body->radius = std::to_string(current_star->size);
+                body->radius = std::to_string(current_star->radius/45.0f);
                 body->age = std::to_string(current_star->age/10000);
 
                 vel = current_star->velocity;
@@ -543,7 +553,7 @@ int main() {
 
                 body->name = std::string(current_star->name);
                 body->mass = std::to_string(current_star->mass/57.5);
-                body->radius = std::to_string(current_star->size);
+                body->radius = std::to_string(current_star->radius/45.0f);
                 body->age = std::to_string(current_star->age/10000);
 
                 vel = current_star->velocity;
@@ -562,6 +572,21 @@ int main() {
             }
         }
 
+        if (body->name.length() >= 14) {
+            strcpy(current_star->name, body->name.c_str());
+        }
+        current_star->mass = TextToFloat(body->mass.c_str())*57.5;
+        current_star->radius = TextToFloat(body->radius.c_str())*45.0f;
+        current_star->age = TextToFloat(body->age.c_str())*1000.0f;
+
+        body->basicProps = {
+            { "Name",           body->name.c_str(),     "",        true, true },
+            { "Mass",           body->mass.c_str(),     "Suns",    true, true },
+            { "Radius",         body->radius.c_str(),   "Suns",      true, true },
+            { "Age",            body->age.c_str(),      "G years", true, true },
+            body->basicProps[4]
+        };
+
         if (IsKeyPressed(KEY_X)) inspector.SetOpen(!inspector.IsOpen());
         if (IsKeyPressed(KEY_Z)) store.SetOpen(!store.IsOpen());
 
@@ -571,8 +596,8 @@ int main() {
             if (cam_viewed_star != current_star) cam_viewed_star = current_star;
 
             cam.position = current_star->pos;
-            cam.position.x += (current_star->size / 2) * 23.85f;
-            cam.position.z += (current_star->size / 2) * 23.85f;
+            cam.position.x += (current_star->radius / 2) * 23.85f;
+            cam.position.z += (current_star->radius / 2) * 23.85f;
 
             cam.target = current_star->pos;
         } else {
@@ -613,7 +638,7 @@ int main() {
             );
         }
 
-        Matrix  viewMat = GetCameraMatrix(cam);
+        Matrix viewMat = GetCameraMatrix(cam);
         Vector3 camForward = { -viewMat.m2, -viewMat.m6, -viewMat.m10 };
 
         // ---- Gravitational lens uniforms ----------------------------------
@@ -624,7 +649,7 @@ int main() {
         int lensCount = 0;
 
         for (size_t i = 0; i < stars.size() && lensCount < MAX_LENSES; i++) {
-            BaseStar* s = stars[i];
+            Star* s = stars[i];
             if (s->dead || !s->black_hole) continue;
 
             Vector3 camToBh   = Vector3Subtract(s->pos, cam.position);
@@ -665,7 +690,7 @@ int main() {
 
         // ---- Age, evolve and orbit every system ---------------------------
         for (int i = 0; i < STAR_LIMIT; i++) {
-            BaseStar* star = star_systems[i]->central_star;
+            Star* star = star_systems[i]->central_star;
             if (star->dead) continue;
 
             float age_speed = random_float(5.0f, 125.0f);
@@ -685,11 +710,11 @@ int main() {
         }
 
         // ---- Collisions ----------------------------------------------------
-        for (BaseStar* starA : stars) {
+        for (Star* starA : stars) {
             if (starA->dead) continue;
             chunkManager.ForEachNearbyBody(starA->pos, CHUNK_SIZE, [&](SpatialBody& body) {
-                if (auto* starB = std::get_if<BaseStar*>(&body)) {
-                    if (*starB != starA && !(*starB)->dead && CheckCollisionSpheres(starA->pos, starA->size * 0.5f, (*starB)->pos, (*starB)->size * 0.5f)) {
+                if (auto* starB = std::get_if<Star*>(&body)) {
+                    if (*starB != starA && !(*starB)->dead && CheckCollisionSpheres(starA->pos, starA->radius * 0.5f, (*starB)->pos, (*starB)->radius * 0.5f)) {
                         MergeStars(starA, *starB);
                     }
                 }
@@ -700,18 +725,18 @@ int main() {
             if (starA->dead) continue;
             chunkManager.ForEachNearbyBody(starA->pos, CHUNK_SIZE, [&](SpatialBody& body) {
                 if (auto* starB = std::get_if<NeutronStar*>(&body)) {
-                    if (*starB != starA && !(*starB)->dead && CheckCollisionSpheres(starA->pos, starA->size * 0.5f, (*starB)->pos, (*starB)->size * 0.5f)) {
+                    if (*starB != starA && !(*starB)->dead && CheckCollisionSpheres(starA->pos, starA->radius * 0.5f, (*starB)->pos, (*starB)->radius * 0.5f)) {
                         MergeStars(starA, *starB);
                     }
                 }
             });
         }
 
-        for (BaseStar* starA : stars) {
+        for (Star* starA : stars) {
             if (starA->dead) continue;
             chunkManager.ForEachNearbyBody(starA->pos, CHUNK_SIZE, [&](SpatialBody& body) {
                 if (auto* starB = std::get_if<NeutronStar*>(&body)) {
-                    if (!(*starB)->dead && CheckCollisionSpheres(starA->pos, starA->size * 0.5f, (*starB)->pos, (*starB)->size * 0.5f)) {
+                    if (!(*starB)->dead && CheckCollisionSpheres(starA->pos, starA->radius * 0.5f, (*starB)->pos, (*starB)->radius * 0.5f)) {
                         MergeStars(starA, *starB);
                     }
                 }
@@ -719,12 +744,12 @@ int main() {
         }
 
         galacticCores.erase(
-            std::remove_if(galacticCores.begin(), galacticCores.end(), [](BaseStar* core) { return !core || core->dead; }),
+            std::remove_if(galacticCores.begin(), galacticCores.end(), [](Star* core) { return !core || core->dead; }),
             galacticCores.end()
         );
 
         // 2. Register any newly collapsed black holes so their gravity is felt universe-wide
-        for (BaseStar* star : stars) {
+        for (Star* star : stars) {
             if (star && !star->dead && star->black_hole) {
                 if (std::find(galacticCores.begin(), galacticCores.end(), star) == galacticCores.end()) {
                     galacticCores.push_back(star);
@@ -744,50 +769,50 @@ int main() {
 
             // 1. Solid bodies (only in nearby chunks)
             chunkManager.ForEachNearbyBody(cam.position, renderChunks * CHUNK_SIZE, [&](SpatialBody& body) {
-                if (auto* starPtr = std::get_if<BaseStar*>(&body)) {
-                    BaseStar* star = *starPtr;
+                if (auto* starPtr = std::get_if<Star*>(&body)) {
+                    Star* star = *starPtr;
                     if (!star->dead && !star->black_hole) {
                         Color tint = star->color;
                         if (tint.r == 255 && tint.g == 255 && tint.b == 255) {
                             tint = { 255, 220, 150, 255 };
                         }
                         unitSphere.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture = *star->texture;
-                        DrawModel(unitSphere, star->pos, star->size, tint);
+                        DrawModel(unitSphere, star->pos, star->radius, tint);
                     }
                     if (star->system != nullptr) {
                         for (Planet* p : star->system->planets) {
                             if (!p->dead && Vector3Distance(p->pos, cam.position) < view_out)
-                                DrawSphereEx(p->pos, p->size, 9, 9, p->color);
+                                DrawSphereEx(p->pos, p->radius, 9, 9, p->color);
                         }
                         for (Moon* m : star->system->moons) {
                             if (!m->dead && Vector3Distance(m->pos, cam.position) < view_out)
-                                DrawSphereEx(m->pos, m->size, 8, 8, m->color);
+                                DrawSphereEx(m->pos, m->radius, 8, 8, m->color);
                         }
                         for (Asteroid* a : star->system->asteroids) {
                             if (!a->dead && Vector3Distance(a->pos, cam.position) < view_out)
-                                DrawSphereEx(a->pos, a->size, 6, 6, a->color);
+                                DrawSphereEx(a->pos, a->radius, 6, 6, a->color);
                         }
                     }
                 } else if (auto* nsPtr = std::get_if<NeutronStar*>(&body)) {
                     NeutronStar* nstar = (*nsPtr);
-                    if (!nstar->dead) DrawSphereEx(nstar->pos, nstar->size, 16, 16, nstar->color);
+                    if (!nstar->dead) DrawSphereEx(nstar->pos, nstar->radius, 16, 16, nstar->color);
                 } else if (auto* nebPtr = std::get_if<Nebula*>(&body)) {
                     Nebula* nebula = (*nebPtr);
-                    if (!nebula->dead) DrawSphereEx(nebula->pos, nebula->size, 16, 16, nebula->color);
+                    if (!nebula->dead) DrawSphereEx(nebula->pos, nebula->radius, 16, 16, nebula->color);
                 }
             });
 
             // 2. Additive glow pass (halos, supernovas, flares)
             rlSetBlendMode(BLEND_ADDITIVE);
             chunkManager.ForEachNearbyBody(cam.position, renderChunks * CHUNK_SIZE, [&](SpatialBody& body) {
-                if (auto* starPtr = std::get_if<BaseStar*>(&body)) {
-                    BaseStar* star = *starPtr;
+                if (auto* starPtr = std::get_if<Star*>(&body)) {
+                    Star* star = *starPtr;
                     if (star->dead) return;
                     if (star->black_hole) {
                         return;
                         //DrawSphereEx(star->pos, star->size * 1.0125f, 32, 32, HORIZON_YELLOW);
                     } else {
-                        DrawBillboard(cam, starlight, star->pos, star->size * 13.0f, WHITE);
+                        DrawBillboard(cam, starlight, star->pos, star->radius * 13.0f, WHITE);
                     }
                 }
             });
@@ -801,8 +826,8 @@ int main() {
             // 3. Black hole horizons & neutron star beams
             rlSetBlendMode(BLEND_ALPHA);
             chunkManager.ForEachNearbyBody(cam.position, renderChunks * CHUNK_SIZE, [&](SpatialBody& body) {
-                if (auto* starPtr = std::get_if<BaseStar*>(&body)) {
-                    BaseStar* star = *starPtr;
+                if (auto* starPtr = std::get_if<Star*>(&body)) {
+                    Star* star = *starPtr;
                     if (!star->dead && star->black_hole) {
                         float schwarzschildRadius =
                             (2.0f * GRAVITY_G * star->mass) /
@@ -835,8 +860,8 @@ int main() {
 
                         Vector3 a  = Vector3Add(nstar->pos, Vector3Scale(axis, nstar->beamLength * t0));
                         Vector3 b  = Vector3Add(nstar->pos, Vector3Scale(axis, nstar->beamLength * t1));
-                        float   r0 = nstar->size * 0.3f + t0 * nstar->beamLength * 0.05f;
-                        float   r1 = nstar->size * 0.3f + t1 * nstar->beamLength * 0.05f;
+                        float   r0 = nstar->radius * 0.3f + t0 * nstar->beamLength * 0.05f;
+                        float   r1 = nstar->radius * 0.3f + t1 * nstar->beamLength * 0.05f;
 
                         Color c = { 170, 205, 255, (unsigned char)(70.0f * powf(1.0f - tm, 1.5f)) };
                         DrawCylinderEx(a, b, r0, r1, 8, c);
@@ -867,8 +892,8 @@ int main() {
 
             // Labels
             chunkManager.ForEachNearbyBody(cam.position, renderChunks * CHUNK_SIZE, [&](SpatialBody& body) {
-                if (auto* starPtr = std::get_if<BaseStar*>(&body)) {
-                    BaseStar* star = *starPtr;
+                if (auto* starPtr = std::get_if<Star*>(&body)) {
+                    Star* star = *starPtr;
                     if (star->dead) return;
 
                     DrawLabel(star->full_name, star->pos, cam, camForward, LABEL_MAX_DEPTH * 8.5, star->black_hole);
@@ -898,7 +923,7 @@ int main() {
 
             ChunkCoord camChunk = ChunkManager::WorldToChunk(cam.position);
 
-            for (BaseStar* star : stars) {
+            for (Star* star : stars) {
                 if (!star || star->dead || star->black_hole) continue;
 
                 ChunkCoord starChunk = ChunkManager::WorldToChunk(star->pos);
@@ -914,7 +939,7 @@ int main() {
                         continue;
                     }
 
-                    float radius = (star->mass > 1800.0f) ? (star->size / 2300.0f) : 0.95f;
+                    float radius = (star->mass > 1800.0f) ? (star->radius / 2300.0f) : 0.95f;
                     DrawCircleV(screenPos, radius, star->color);
 
                     if (star->mass > 1800.0f) {
@@ -948,7 +973,7 @@ int main() {
 
     delete body;
 
-    UnloadTexture(*x);
+    UnloadTexture(*starTexture);
     unitSphere.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture = { 0 };
     UnloadModel(unitSphere);
 
@@ -957,7 +982,7 @@ int main() {
     UnloadRenderTexture(previewRT);
     UnloadShader(lensingShader);
 
-    free(x);
+    free(starTexture);
 
     CloseTweenService();
     CloseWindow();

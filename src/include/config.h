@@ -15,28 +15,28 @@ constexpr float GALAXY_R_MIN = 3000.0f;
 constexpr float GALAXY_R_MAX = 12000.0f;
 
 constexpr int   NEBULA_LIMIT = GALAXY_COUNT * NEBULAS_PER_GALAXY;
-constexpr float NEBULA_BASE_SIZE = 50.0f;
-constexpr float NEBULA_MAX_SIZE  = 145.0f;
+constexpr float NEBULA_BASE_RADIUS = 50.0f;
+constexpr float NEBULA_MAX_RADIUS  = 145.0f;
 
 constexpr int   NEUTRONSTAR_LIMIT = GALAXY_COUNT * NEUTRONSTARS_PER_GALAXY;
-constexpr float NEUTRONSTAR_BASE_SIZE = 0.15f;
-constexpr float NEUTRONSTAR_MAX_SIZE  = 1.0f;
+constexpr float NEUTRONSTAR_BASE_RADIUS = 0.15f;
+constexpr float NEUTRONSTAR_MAX_RADIUS  = 1.0f;
 
 constexpr int   STAR_LIMIT = GALAXY_COUNT * STARS_PER_GALAXY;
-constexpr float STAR_BASE_SIZE = 8.0f;
-constexpr float STAR_MAX_SIZE  = 45.0f;
+constexpr float STAR_BASE_RADIUS = 8.0f;
+constexpr float STAR_MAX_RADIUS  = 45.0f;
 
 constexpr int   PLANET_LIMIT = 8;
-constexpr float PLANET_BASE_SIZE = 0.15f;
-constexpr float PLANET_MAX_SIZE  = 0.95f;
+constexpr float PLANET_BASE_RADIUS = 0.15f;
+constexpr float PLANET_MAX_RADIUS  = 0.95f;
 
 constexpr int   MOON_LIMIT = 5;
-constexpr float MOON_BASE_SIZE = 0.025f;
-constexpr float MOON_MAX_SIZE  = 0.10f;
+constexpr float MOON_BASE_RADIUS = 0.025f;
+constexpr float MOON_MAX_RADIUS = 0.10f;
 
 constexpr int   ASTEROID_LIMIT = 35;
-constexpr float ASTEROID_BASE_SIZE = 0.001f;
-constexpr float ASTEROID_MAX_SIZE  = 0.0249f;
+constexpr float ASTEROID_BASE_RADIUS = 0.001f;
+constexpr float ASTEROID_MAX_RADIUS  = 0.0249f;
 
 constexpr int   MAX_SUPERNOVAS = 32;
 constexpr int   MAX_LENSES = 8;

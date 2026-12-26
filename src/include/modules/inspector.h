@@ -37,12 +37,12 @@ struct BodyData {
     std::vector<PropertyRow> motionProps;
     std::vector<PropertyRow> climateProps;
     std::vector<PropertyRow> materialProps;
-    std::variant<std::monostate, Asteroid*, Moon*, Planet*, BaseStar*, NeutronStar*, Nebula*> CelestialBody; // star, planet, etc.
+    std::variant<std::monostate, Asteroid*, Moon*, Planet*, Star*, NeutronStar*, Nebula*> CelestialBody; // star, planet, etc.
 };
 
 struct BodyVisuals {
     decltype(Planet::pos) pos;
-    decltype(Planet::size) size;
+    decltype(Planet::radius) radius;
     decltype(Planet::color) color;
 };
 
@@ -50,7 +50,7 @@ std::optional<BodyVisuals> getVisuals(const auto& variant) {
     return std::visit([](const auto& arg) -> std::optional<BodyVisuals> {
         using T = std::decay_t<decltype(arg)>;
         if constexpr (!std::is_same_v<T, std::monostate>) {
-            if (arg) return BodyVisuals{ arg->pos, arg->size, arg->color };
+            if (arg) return BodyVisuals{ arg->pos, arg->radius, arg->color };
         }
         return std::nullopt;
     }, variant);

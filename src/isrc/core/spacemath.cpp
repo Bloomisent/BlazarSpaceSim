@@ -8,11 +8,9 @@
 Vector3 GetKeplerPosition(OrbitElements orb, float parentMass, float time) {
     const float mu = GRAVITY_G * parentMass;
 
-    // 1. Mean Motion & Mean Anomaly
     float n = sqrtf(mu / (orb.a * orb.a * orb.a));
     float M = fmodf(orb.M0 + n * time, 2.0f * PI);
 
-    // 2. Solve Eccentric Anomaly (E)
     float E = M;
     for (int it = 0; it < 8; it++) {
         float f = E - orb.e * sinf(E) - M;
@@ -20,7 +18,6 @@ Vector3 GetKeplerPosition(OrbitElements orb, float parentMass, float time) {
         E -= f / f_prime;
     }
 
-    // 3. True Anomaly (v) & Radius (r)
     float sinE = sinf(E);
     float cosE = cosf(E);
     float r = orb.a * (1.0f - orb.e * cosE);
@@ -29,11 +26,9 @@ Vector3 GetKeplerPosition(OrbitElements orb, float parentMass, float time) {
     float cosV = (cosE - orb.e) / (1.0f - orb.e * cosE);
     float v = atan2f(sinV, cosV);
 
-    // 4. Position in Orbital Plane
     float x_prime = r * cosf(v);
     float z_prime = r * sinf(v);
 
-    // 5. Rotate to 3D Space
     float cosO = cosf(orb.Omega), sinO = sinf(orb.Omega);
     float cosw = cosf(orb.omega), sinw = sinf(orb.omega);
     float cosi = cosf(orb.i),     sini = sinf(orb.i);
@@ -56,8 +51,7 @@ float SolveEccentricAnomaly(float M, float e) {
     return E;
 };
 
-void RandomizeOrbit(OrbitElements& orbit, float a,
-                    float eMin, float eMax, float iRange) {
+void RandomizeOrbit(OrbitElements& orbit, float a, float eMin, float eMax, float iRange) {
     orbit.a     = a;
     orbit.e     = random_float(eMin, eMax);
     orbit.i     = random_float(-iRange, iRange);
@@ -89,7 +83,7 @@ void DrawSupernovaFireball(const SupernovaEffect& fx, const Texture2D& sprite, c
     }
 }
 
-void UnbindStar(BaseStar* s, const BaseStar* bh, Vector3 kick) {
+void UnbindStar(Star* s, const Star* bh, Vector3 kick) {
     Vector3 rel     = Vector3Subtract(s->pos, bh->pos);
     float   r       = fmaxf(Vector3Length(rel), 1.0f);
     Vector3 tangent = Vector3Normalize({ rel.z, 0.0f, -rel.x });
@@ -97,7 +91,7 @@ void UnbindStar(BaseStar* s, const BaseStar* bh, Vector3 kick) {
     s->inOrbit  = false;
 }
 
-void Blast(Vector3 origin, float strength, float radius, const BaseStar* bh) {
+void Blast(Vector3 origin, float strength, float radius, const Star* bh) {
     for (NeutronStar* n : nstars) {
         if (n->dead) continue;
         Vector3 d = Vector3Subtract(n->pos, origin);
@@ -106,7 +100,7 @@ void Blast(Vector3 origin, float strength, float radius, const BaseStar* bh) {
         float f = 1.0f - dist / radius;
         n->velocity = Vector3Add(n->velocity, Vector3Scale(Vector3Normalize(d), strength * f * f));
     }
-    for (BaseStar* s : stars) {
+    for (Star* s : stars) {
         if (s->dead || s->black_hole) continue;
         Vector3 d = Vector3Subtract(s->pos, origin);
         float dist = Vector3Length(d);
@@ -240,14 +234,14 @@ Vector3 ComputeGravityAccel(Vector3 posA, Vector3 posB, float massB, float softe
     return { diff.x * factor, diff.y * factor, diff.z * factor };
 }
 
-void UpdateStarsGravityChunked(const std::vector<BaseStar*>& galacticCores, ChunkManager& chunkManager, float dt){
+void UpdateStarsGravityChunked(const std::vector<Star*>& galacticCores, ChunkManager& chunkManager, float dt){
     auto applyGravityToBody = [&](auto* bodyA) {
         if (!bodyA || bodyA->dead) return;
 
         Vector3 totalAccel = { 0.0f, 0.0f, 0.0f };
 
         // 1. Long-range pull from supermassive galaxy cores
-        for (BaseStar* core : galacticCores) {
+        for (Star* core : galacticCores) {
             if (!core || core->dead || (void*)core == (void*)bodyA) continue;
             Vector3 a = ComputeGravityAccel(bodyA->pos, core->pos, core->mass);
             totalAccel.x += a.x;
@@ -261,8 +255,8 @@ void UpdateStarsGravityChunked(const std::vector<BaseStar*>& galacticCores, Chun
                 if (!bodyB || bodyB->dead || (void*)bodyB == (void*)bodyA) return;
 
                 // Skip if bodyB is already in galacticCores so we don't double-count its gravity
-                if constexpr (std::is_same_v<decltype(bodyB), BaseStar*>) {
-                    for (BaseStar* core : galacticCores) {
+                if constexpr (std::is_same_v<decltype(bodyB), Star*>) {
+                    for (Star* core : galacticCores) {
                         if (bodyB == core) return;
                     }
                 }
@@ -281,12 +275,12 @@ void UpdateStarsGravityChunked(const std::vector<BaseStar*>& galacticCores, Chun
         bodyA->velocity.z += totalAccel.z * dt;
     };
 
-    for (BaseStar* s : stars) applyGravityToBody(s);
+    for (Star* s : stars) applyGravityToBody(s);
     for (NeutronStar* ns : nstars) applyGravityToBody(ns);
     for (Nebula* nb : nebulas) applyGravityToBody(nb);
 
     // Advance positions after all accelerations are computed
-    for (BaseStar* s : stars) {
+    for (Star* s : stars) {
         if (s && !s->dead) {
             s->pos.x += s->velocity.x * dt;
             s->pos.y += s->velocity.y * dt;
@@ -314,7 +308,7 @@ void UpdateStarsGravityChunked(const std::vector<BaseStar*>& galacticCores, Chun
 // ----------------------------------------------------------------------------
 
 // Enters a new life phase once; returns true only on the frame it happens.
-bool EnterPhase(BaseStar* star, int phase, float massScale) {
+bool EnterPhase(Star* star, int phase, float massScale) {
     if (star->mass_changed == phase) return false;
     star->phase = phase;
     star->mass_changed = phase;
@@ -322,40 +316,40 @@ bool EnterPhase(BaseStar* star, int phase, float massScale) {
     return true;
 }
 
-void EvolveStar(BaseStar* star, Color paleYellow) {
+void EvolveStar(Star* star, Color paleYellow) {
     if (star->black_hole) return;
-    const bool massive = star->original_mass >= (STAR_MAX_SIZE * 0.65f) * 155.0f;
+    const bool massive = star->original_mass >= (STAR_MAX_RADIUS * 0.65f) * 155.0f;
 
     if (massive) {
         if (star->age >= 100000) {
             if (EnterPhase(star, 6, 0.715f)) {
-                SpawnSupernova(star->pos, star->size * 15.35);
+                SpawnSupernova(star->pos, star->radius * 15.35);
                 Blast(star->pos, 90, 3000, blackhole);
-                star->size = 15.0f;
+                star->radius = 15.0f;
                 star->black_hole = true;
                 snprintf(star->full_name, sizeof(star->full_name), "%s | BLACK HOLE", star->name);
                 star->color = BLACK;
             }
         } else if (star->age >= 90000) {
-            if (EnterPhase(star, 5, 0.715f)) { star->size *= 1.4f;  star->color = RED; }
+            if (EnterPhase(star, 5, 0.715f)) { star->radius *= 1.4f;  star->color = RED; }
         } else if (star->age >= 40000) {
-            if (EnterPhase(star, 4, 0.715f)) { star->size *= 5.0f;  star->color = RED; }
+            if (EnterPhase(star, 4, 0.715f)) { star->radius *= 5.0f;  star->color = RED; }
         } else if (star->age >= 27500) {
-            if (EnterPhase(star, 3, 0.715f)) { star->size *= 15.0f; star->color = ORANGE; }
+            if (EnterPhase(star, 3, 0.715f)) { star->radius *= 15.0f; star->color = ORANGE; }
         } else if (star->age >= 16500) {
-            if (EnterPhase(star, 2, 1.45f))  { star->size *= 1.55f; star->color = YELLOW; }
+            if (EnterPhase(star, 2, 1.45f))  { star->radius *= 1.55f; star->color = YELLOW; }
         } else if (star->age >= 8500) {
-            if (EnterPhase(star, 1, 1.15f))  { star->size *= 1.1f;  star->color = paleYellow; }
+            if (EnterPhase(star, 1, 1.15f))  { star->radius *= 1.1f;  star->color = paleYellow; }
         }
     } else {
         if (star->age >= 40000) {
-            if (EnterPhase(star, 4, 0.65f))  { star->size = 1.65f;  star->color = WHITE; }
+            if (EnterPhase(star, 4, 0.65f))  { star->radius = 1.65f;  star->color = WHITE; }
         } else if (star->age >= 27500) {
-            if (EnterPhase(star, 3, 0.715f)) { star->size *= 15.0f; star->color = RED; }
+            if (EnterPhase(star, 3, 0.715f)) { star->radius *= 15.0f; star->color = RED; }
         } else if (star->age >= 16500) {
-            if (EnterPhase(star, 2, 1.45f))  { star->size *= 1.55f; star->color = YELLOW; }
+            if (EnterPhase(star, 2, 1.45f))  { star->radius *= 1.55f; star->color = YELLOW; }
         } else if (star->age >= 8500) {
-            if (EnterPhase(star, 1, 1.15f))  { star->size *= 1.1f;  star->color = WHITE; }
+            if (EnterPhase(star, 1, 1.15f))  { star->radius *= 1.1f;  star->color = WHITE; }
         }
     }
 }
@@ -364,7 +358,7 @@ void EvolveStar(BaseStar* star, Color paleYellow) {
 //  Orbit updates
 // ----------------------------------------------------------------------------
 
-void UpdateSystemOrbits(Star_System* system, BaseStar* star, BaseStar* black_hole, float t) {
+void UpdateSystemOrbits(Star_System* system, Star* star, Star* black_hole, float t) {
     if (star->inOrbit) {
         Vector3 rel = GetKeplerPosition(star->orbit, black_hole->mass, t);
         star->pos   = Vector3Add(black_hole->pos, rel);
@@ -391,9 +385,9 @@ void UpdateSystemOrbits(Star_System* system, BaseStar* star, BaseStar* black_hol
 //  Collisions
 // ----------------------------------------------------------------------------
 
-void MergeStars(BaseStar* a, BaseStar* b) {
-    BaseStar* winner = (a->mass > b->mass) ? a : b;
-    BaseStar* loser  = (a->mass > b->mass) ? b : a;
+void MergeStars(Star* a, Star* b) {
+    Star* winner = (a->mass > b->mass) ? a : b;
+    Star* loser  = (a->mass > b->mass) ? b : a;
 
     if (loser->black_hole && !winner->black_hole) std::swap(winner, loser);
     if (loser->black_hole && winner->black_hole) {
@@ -403,7 +397,7 @@ void MergeStars(BaseStar* a, BaseStar* b) {
             for (Planet* planet : from->planets) {
                 if (!planet->dead) {
                     RandomizeOrbit(planet->orbit,
-                                   winner->size * 5.0f + random_float(6, 15) * 85.0f,
+                                   winner->radius * 5.0f + random_float(6, 15) * 85.0f,
                                    0.01f, 0.08f, 0.1f);
                 }
                 to->planets.push_back(planet);
@@ -411,7 +405,7 @@ void MergeStars(BaseStar* a, BaseStar* b) {
             for (Asteroid* asteroid : from->asteroids) {
                 if (!asteroid->dead) {
                     RandomizeOrbit(asteroid->orbit,
-                                   winner->size * 5.0f + (int)random_float(15, 60) * 85.0f,
+                                   winner->radius * 5.0f + (int)random_float(15, 60) * 85.0f,
                                    0.01f, 0.08f, 0.1f);
                 }
                 to->asteroids.push_back(asteroid);
@@ -440,7 +434,7 @@ void MergeStars(BaseStar* a, BaseStar* b) {
             for (Planet* planet : from->planets) {
                 if (!planet->dead) {
                     RandomizeOrbit(planet->orbit,
-                                   winner->size * 5.0f + random_float(6, 15) * 85.0f,
+                                   winner->radius * 5.0f + random_float(6, 15) * 85.0f,
                                    0.01f, 0.08f, 0.1f);
                 }
                 to->planets.push_back(planet);
@@ -448,7 +442,7 @@ void MergeStars(BaseStar* a, BaseStar* b) {
             for (Asteroid* asteroid : from->asteroids) {
                 if (!asteroid->dead) {
                     RandomizeOrbit(asteroid->orbit,
-                                   winner->size * 5.0f + (int)random_float(15, 60) * 85.0f,
+                                   winner->radius * 5.0f + (int)random_float(15, 60) * 85.0f,
                                    0.01f, 0.08f, 0.1f);
                 }
                 to->asteroids.push_back(asteroid);
@@ -464,7 +458,7 @@ void MergeStars(BaseStar* a, BaseStar* b) {
 
         loser->dead   = true;
         loser->system = nullptr;
-        SpawnSupernova(loser->pos, loser->size * 15.45);
+        SpawnSupernova(loser->pos, loser->radius * 15.45);
         Blast(loser->pos, 40, 3000, blackhole);
 
         // Conserve momentum
@@ -475,8 +469,8 @@ void MergeStars(BaseStar* a, BaseStar* b) {
     }
 
     if (!winner->black_hole) {
-        if (winner->size > 150.0f) winner->size = 150.0f;
-        else winner->size += loser->size / loser->mass * 1.45;
+        if (winner->radius > 150.0f) winner->radius = 150.0f;
+        else winner->radius += loser->radius / loser->mass * 1.45;
     }
 }
 
@@ -489,7 +483,7 @@ void MergeStars(NeutronStar* a, NeutronStar* b) {
     float total_mass = winner->mass + loser->mass;
 
     loser->dead = true;
-    SpawnSupernova(loser->pos, loser->size * 125.25);
+    SpawnSupernova(loser->pos, loser->radius * 125.25);
     Blast(loser->pos, 40, 3000, blackhole);
 
     // Conserve momentum
@@ -499,13 +493,13 @@ void MergeStars(NeutronStar* a, NeutronStar* b) {
     winner->velocity = Vector3Scale(Vector3Add(p1, p2), 1.0f / total_mass);
 }
 
-void MergeStars(BaseStar* a, NeutronStar* b) {
+void MergeStars(Star* a, NeutronStar* b) {
     if (a->mass > b->mass || a->black_hole) {
         b->dead = true;
 
         float total_mass = a->mass + b->mass;
 
-        SpawnSupernova(b->pos, b->size * 134.25);
+        SpawnSupernova(b->pos, b->radius * 134.25);
         Blast(b->pos, 40, 3000, blackhole);
 
         // Conserve momentum
@@ -515,8 +509,8 @@ void MergeStars(BaseStar* a, NeutronStar* b) {
         a->velocity = Vector3Scale(Vector3Add(p1, p2), 1.0f / total_mass);
 
         if (!a->black_hole) {
-            a->size += b->size / b->mass * 1.45;
-            if (a->size > 150.0f) a->size = 150.0f;
+            a->radius += b->radius / b->mass * 1.45;
+            if (a->radius > 150.0f) a->radius = 150.0f;
         }
     } else {
         Star_System* from = a->system;
@@ -533,7 +527,7 @@ void MergeStars(BaseStar* a, NeutronStar* b) {
 
         a->system = nullptr;
         a->dead = true;
-        SpawnSupernova(a->pos, a->size * 15.45);
+        SpawnSupernova(a->pos, a->radius * 15.45);
         Blast(a->pos, 40, 3000, blackhole);
 
         // Conserve momentum
@@ -544,25 +538,24 @@ void MergeStars(BaseStar* a, NeutronStar* b) {
     }
 }
 
-// Star swallows any planets / moons / asteroids that touch it.
-void AbsorbDebris(BaseStar* star, Star_System* system) {
+void AbsorbDebris(Star* star, Star_System* system) {
     for (Planet* planet : system->planets) {
         if (star->dead || planet->dead) continue;
-        if (CheckCollisionSpheres(star->pos, star->size, planet->pos, planet->size)) {
+        if (CheckCollisionSpheres(star->pos, star->radius, planet->pos, planet->radius)) {
             planet->dead = true;
             star->mass  += planet->mass;
         }
     }
     for (Moon* moon : system->moons) {
         if (star->dead || moon->dead) continue;
-        if (CheckCollisionSpheres(star->pos, star->size, moon->pos, moon->size)) {
+        if (CheckCollisionSpheres(star->pos, star->radius, moon->pos, moon->radius)) {
             moon->dead = true;
             star->mass += moon->mass;
         }
     }
     for (Asteroid* asteroid : system->asteroids) {
         if (star->dead || asteroid->dead) continue;
-        if (CheckCollisionSpheres(star->pos, star->size, asteroid->pos, asteroid->size)) {
+        if (CheckCollisionSpheres(star->pos, star->radius, asteroid->pos, asteroid->radius)) {
             asteroid->dead = true;
             star->mass    += asteroid->mass;
         }
@@ -572,7 +565,7 @@ void AbsorbDebris(BaseStar* star, Star_System* system) {
 // maxDepth <= 0 means "no distance limit".
 void DrawLabel(const char* text, Vector3 worldPos, const Camera3D& camera, Vector3 camForward, float maxDepth, bool bh) {
     Vector3 toObj = Vector3Subtract(worldPos, camera.position);
-    float   depth = Vector3DotProduct(toObj, camForward);
+    float depth = Vector3DotProduct(toObj, camForward);
 
     if (depth <= 0.0f) return;
     if (maxDepth > 0.0f && (depth >= maxDepth && bh == false)) return;
@@ -588,14 +581,14 @@ void DrawLabel(const char* text, Vector3 worldPos, const Camera3D& camera, Vecto
 // Galaxies
 // ----------------------------------------------------------------------------
 
-void MakeCore(BaseStar* s, const char* name) {
+void MakeCore(Star* s, const char* name) {
     InitNames(s, name, " | Supermassive Black Hole");
     s->mass = s->original_mass = CORE_MASS * random_float(0.65, 3.8);
-    s->size       = 850.0f;
-    s->color      = BLACK;
+    s->radius = 850.0f;
+    s->color = BLACK;
     s->black_hole = true;
-    s->inOrbit    = false;
-    s->age        = 0;
+    s->inOrbit = false;
+    s->age = 0;
 }
 
 static void SetCircularOrbit(Vector3& pos, Vector3& velocity, Vector3 centre, Vector3 drift, float spin) {
@@ -624,8 +617,9 @@ void BuildGalaxy(int n, Vector3 centre, Vector3 drift, float spin, const char* c
 
     for (int i = 1; i < starCount; i++) {
         if (starsFirst + i >= stars.size()) break;
-        BaseStar* s = stars[starsFirst + i];
+        Star* s = stars[starsFirst + i];
         SetCircularOrbit(s->pos, s->velocity, centre, drift, spin);
+        s->pos.y = random_float(-10.5f, 22.25f);
         s->inOrbit = false;
     }
 
@@ -633,15 +627,13 @@ void BuildGalaxy(int n, Vector3 centre, Vector3 drift, float spin, const char* c
         if (nstarsFirst + i >= nstars.size()) break;
         NeutronStar* ns = nstars[nstarsFirst + i];
         SetCircularOrbit(ns->pos, ns->velocity, centre, drift, spin);
+        ns->pos.y = random_float(-10.5f, 22.25f);
     }
-
-    std::printf("y\n");
 
     for (int i = 0; i < nebulaCount; i++) {
         if (nebulaFirst + i >= nebulas.size()) break;
         Nebula* neb = nebulas[nebulaFirst + i];
         SetCircularOrbit(neb->pos, neb->velocity, centre, drift, spin);
+        neb->pos.y = random_float(-10.5f, 22.25f);
     }
-
-    std::printf("yz\n");
 }

@@ -11,6 +11,16 @@ enum class SpawnMode {
     Launch
 };
 
+enum CelestialObject {
+    CO_ASTEROID,
+    CO_MOON,
+    CO_PLANET,
+    CO_STAR,
+    CO_NEUTRON_STAR,
+    CO_NEBULA,
+    CO_BLACK_HOLE
+};
+
 struct SpawnPreset {
     std::string name;
     int categoryIndex;  // 0: All, 1: Stars, 2: Planets, 3: Moons, etc.
@@ -18,6 +28,10 @@ struct SpawnPreset {
     Texture2D thumbnail{};   // preview texture
     Color fallbackColor = LIGHTGRAY;
     bool isCrescentIcon = false;
+
+    CelestialObject type = CO_ASTEROID;
+    float mass = 0;
+    float radius = 1;
 };
 
 struct SpawnConfig {
