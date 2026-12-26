@@ -386,6 +386,7 @@ void UpdateSystemOrbits(Star_System* system, Star* star, Star* black_hole, float
 // ----------------------------------------------------------------------------
 
 void MergeStars(Star* a, Star* b) {
+    if (!a || !b || a == b || a->dead || b->dead) return;
     Star* winner = (a->mass > b->mass) ? a : b;
     Star* loser  = (a->mass > b->mass) ? b : a;
 
@@ -475,6 +476,7 @@ void MergeStars(Star* a, Star* b) {
 }
 
 void MergeStars(NeutronStar* a, NeutronStar* b) {
+    if (!a || !b || a == b || a->dead || b->dead) return;
     NeutronStar* winner = (a->mass > b->mass) ? a : b;
     NeutronStar* loser  = (a->mass > b->mass) ? b : a;
 
@@ -494,6 +496,7 @@ void MergeStars(NeutronStar* a, NeutronStar* b) {
 }
 
 void MergeStars(Star* a, NeutronStar* b) {
+    if (!a || !b || a->dead || b->dead) return;
     if (a->mass > b->mass || a->black_hole) {
         b->dead = true;
 
@@ -592,13 +595,18 @@ void MakeCore(Star* s, const char* name) {
 }
 
 static void SetCircularOrbit(Vector3& pos, Vector3& velocity, Vector3 centre, Vector3 drift, float spin) {
+    constexpr int ARM_COUNT = 3;
     float r = random_float(GALAXY_R_MIN, GALAXY_R_MAX);
-    float theta = random_float(0.0f, 2.0f * PI);
 
-    Vector3 radial = { cosf(theta), 0.0f, sinf(theta) };
-    Vector3 tangent = { -sinf(theta) * spin, 0.0f, cosf(theta) * spin };
+    int arm = (int)random_float(0.0f, (float)ARM_COUNT);
+    float armOffset = arm * (2.0f * PI / ARM_COUNT);
+    float spiral = 3.0f * spin * logf(r / GALAXY_R_MIN);
+
+    float theta = armOffset + spiral + random_float(-0.22f, 0.22f);
+    Vector3 radial = (Vector3){ cosf(theta), 0.0f, sinf(theta) };
+    Vector3 tangent = (Vector3){ -sinf(theta) * spin, 0.0f, cosf(theta) * spin };
+
     float vCirc = sqrtf(GRAVITY_G * CORE_MASS / r);
-
     pos = Vector3Add(centre, Vector3Scale(radial, r));
     velocity = Vector3Add(drift, Vector3Scale(tangent, vCirc * random_float(0.9f, 1.05f)));
 }

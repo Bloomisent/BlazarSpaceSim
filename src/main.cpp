@@ -200,7 +200,7 @@ int main() {
     // ------------------------------------------------------------------------
     //  Galaxies
     // ------------------------------------------------------------------------
-    const float separation = 340000.0f;
+    const float separation = 1640000.0f;
     const float impact = 6000.0f;                                    // sideways offset
     const float vEsc = sqrtf(2.0f * GRAVITY_G * (2 * CORE_MASS) / separation);
     const float rel  = 0.6f * vEsc;                                // below escape: they fall together
@@ -222,7 +222,7 @@ int main() {
         char name[16];
         generate_random_name(name, sizeof(name));
 
-        Vector3 pos = random_pos(); pos.y = random_float(-54.0f, 65.0f);
+        Vector3 pos = random_pos(); pos.y = random_float(-54.0f, 65.0f); pos.z = pos.x += random_float(separation, -separation);
 
         float spin = random_float(-1.0f, 1.0f);
         BuildGalaxy(n, pos, { random_float(-90.0f, 90.0f), random_float(-90.0f, 90.0f), random_float(-90.0f, 90.0f) }, spin, name);
@@ -689,14 +689,29 @@ int main() {
         SetShaderValue(lensingShader, lensCountLoc,  &lensCount, SHADER_UNIFORM_INT);
 
         // ---- Age, evolve and orbit every system ---------------------------
+        //
+        auto Vector3Magnitude = [](Vector3 a){
+            return sqrt((a.x * a.x) + (a.y * a.y) + (a.z * a.z));
+        };
         for (int i = 0; i < STAR_LIMIT; i++) {
             Star* star = star_systems[i]->central_star;
             if (star->dead) continue;
 
             float age_speed = random_float(5.0f, 125.0f);
             star->age += age_speed * dt;
-            EvolveStar(star, PALE_YELLOW);
-            UpdateSystemOrbits(star_systems[i], star, blackhole, totalTime);
+            float distance = Vector3Magnitude(cam.position) <= Vector3Magnitude(star->pos) ? Vector3Distance(star->pos, cam.position) : Vector3Distance(star->pos, cam.position);
+            int d = 1;
+            if (distance > 60000.0f) {
+                d = 35;
+                continue;
+            } else if (distance > 12000.0f) {
+                d = 5;
+                continue;
+            }
+            if (((int)totalTime%d) == 0) {
+                EvolveStar(star, PALE_YELLOW);
+                UpdateSystemOrbits(star_systems[i], star, blackhole, totalTime);
+            }
         }
 
         // ---- Rotate every neutron star ------------------------------------
@@ -713,6 +728,7 @@ int main() {
         for (Star* starA : stars) {
             if (starA->dead) continue;
             chunkManager.ForEachNearbyBody(starA->pos, CHUNK_SIZE, [&](SpatialBody& body) {
+                if (starA->dead) return;
                 if (auto* starB = std::get_if<Star*>(&body)) {
                     if (*starB != starA && !(*starB)->dead && CheckCollisionSpheres(starA->pos, starA->radius * 0.5f, (*starB)->pos, (*starB)->radius * 0.5f)) {
                         MergeStars(starA, *starB);
@@ -724,6 +740,7 @@ int main() {
         for (NeutronStar* starA : nstars) {
             if (starA->dead) continue;
             chunkManager.ForEachNearbyBody(starA->pos, CHUNK_SIZE, [&](SpatialBody& body) {
+                if (starA->dead) return;
                 if (auto* starB = std::get_if<NeutronStar*>(&body)) {
                     if (*starB != starA && !(*starB)->dead && CheckCollisionSpheres(starA->pos, starA->radius * 0.5f, (*starB)->pos, (*starB)->radius * 0.5f)) {
                         MergeStars(starA, *starB);
@@ -735,6 +752,7 @@ int main() {
         for (Star* starA : stars) {
             if (starA->dead) continue;
             chunkManager.ForEachNearbyBody(starA->pos, CHUNK_SIZE, [&](SpatialBody& body) {
+                if (starA->dead) return;
                 if (auto* starB = std::get_if<NeutronStar*>(&body)) {
                     if (!(*starB)->dead && CheckCollisionSpheres(starA->pos, starA->radius * 0.5f, (*starB)->pos, (*starB)->radius * 0.5f)) {
                         MergeStars(starA, *starB);

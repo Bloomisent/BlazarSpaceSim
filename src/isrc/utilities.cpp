@@ -16,7 +16,7 @@ float random_float(float min, float max) {
 }
 
 Vector3 random_pos() {
-    return { (float)(rand() % 250000 - 125000), FLAT_PLANE, (float)(rand() % 250000 - 125000) };
+    return { (float)(rand() % 75000000 - 12500000), FLAT_PLANE, (float)(rand() % 75000000 - 12500000) };
 }
 
 Color random_color() {

@@ -6,13 +6,13 @@ constexpr int   SCREEN_WIDTH  = 1350;
 constexpr int   SCREEN_HEIGHT = 1050;
 
 constexpr int   GALAXY_COUNT = 5;
-constexpr int   STARS_PER_GALAXY = 20;      // raise to 60+ for better tails
-constexpr int   NEUTRONSTARS_PER_GALAXY = 15;
-constexpr int   NEBULAS_PER_GALAXY = 10;
+constexpr int   STARS_PER_GALAXY = 100;      // raise to 60+ for better tails
+constexpr int   NEUTRONSTARS_PER_GALAXY = 35;
+constexpr int   NEBULAS_PER_GALAXY = 20;
 
 constexpr float CORE_MASS = 1850000.0f;
-constexpr float GALAXY_R_MIN = 3000.0f;
-constexpr float GALAXY_R_MAX = 12000.0f;
+constexpr float GALAXY_R_MIN = 10000.0f;
+constexpr float GALAXY_R_MAX = 50000.0f;
 
 constexpr int   NEBULA_LIMIT = GALAXY_COUNT * NEBULAS_PER_GALAXY;
 constexpr float NEBULA_BASE_RADIUS = 50.0f;
@@ -26,7 +26,7 @@ constexpr int   STAR_LIMIT = GALAXY_COUNT * STARS_PER_GALAXY;
 constexpr float STAR_BASE_RADIUS = 8.0f;
 constexpr float STAR_MAX_RADIUS  = 45.0f;
 
-constexpr int   PLANET_LIMIT = 8;
+constexpr int   PLANET_LIMIT = 5;
 constexpr float PLANET_BASE_RADIUS = 0.15f;
 constexpr float PLANET_MAX_RADIUS  = 0.95f;
 
@@ -34,7 +34,7 @@ constexpr int   MOON_LIMIT = 5;
 constexpr float MOON_BASE_RADIUS = 0.025f;
 constexpr float MOON_MAX_RADIUS = 0.10f;
 
-constexpr int   ASTEROID_LIMIT = 35;
+constexpr int   ASTEROID_LIMIT = 15;
 constexpr float ASTEROID_BASE_RADIUS = 0.001f;
 constexpr float ASTEROID_MAX_RADIUS  = 0.0249f;
 
