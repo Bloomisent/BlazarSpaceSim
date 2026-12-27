@@ -576,7 +576,7 @@ int main() {
             }
         }
 
-        if (IsKeyDown(KEY_LEFT) && view_stars) {
+        if (IsKeyPressed(KEY_LEFT) && view_stars) {
             if (current_star_index-1>=0){
                 current_star_index--;
                 current_star = stars[current_star_index];
@@ -604,7 +604,7 @@ int main() {
                 body->CelestialBody = current_star;
             }
         }
-        if (IsKeyDown(KEY_RIGHT) && view_stars) {
+        if (IsKeyPressed(KEY_RIGHT) && view_stars) {
             if (current_star_index+1<stars.size()) {
                 current_star_index++;
                 current_star = stars[current_star_index];
@@ -654,8 +654,8 @@ int main() {
             if (cam_viewed_star != current_star) cam_viewed_star = current_star;
 
             cam.position = current_star->pos;
-            cam.position.x += (current_star->radius / 2) * 23.85f;
-            cam.position.z += (current_star->radius / 2) * 23.85f;
+            cam.position.x += (current_star->radius / 2) * 3.85f;
+            cam.position.z += (current_star->radius / 2) * 3.85f;
 
             cam.target = current_star->pos;
         } else {
@@ -846,7 +846,7 @@ int main() {
             BeginMode3D(cam);
             rlDisableBackfaceCulling(); // Render the inside of the cube
                 rlDisableDepthMask();       // Prevent skybox from blocking 3D objects
-                DrawModel(skybox, (Vector3){0, 0, 0}, 1.0f, WHITE);
+                DrawModel(skybox, cam.position, 1.0f, WHITE);
             rlEnableBackfaceCulling();
             rlEnableDepthMask();
 
