@@ -1,6 +1,5 @@
 #include <raylib.h>
 #include <cmath>
-#include <valarray>
 #include <variant>
 
 #include "../../include/utilities.h"

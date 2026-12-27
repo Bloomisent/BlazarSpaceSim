@@ -174,9 +174,9 @@ int main() {
             if (gassy) {
                 int planet_moons = rand() % (MOON_LIMIT + 1);
 
-                std::visit([&](auto* ptr) {
+                /*std::visit([&](auto* ptr) {
                     *ptr->texture = GenerateGasGiantTexture(GetRandomValue(0, 100000));
-                }, planet);
+                }, planet);*/ // make it generate the texture when the planet is actually loaded in.
             } else {
                 std::visit([&](auto* ptr) {
                     ptr->texture = planetTexture;
@@ -396,7 +396,7 @@ int main() {
     body->basicProps = {
         { "Name",           body->name.c_str(),       "",    true,  true }, // locked feature, change in the future
         { "Mass",            body->mass.c_str(),  "Suns",    true,  true }, // locked feature, change in the future
-        { "Radius",        body->radius.c_str(),  "Suns",    true,  true }, // locked feature, change in the future
+        { "Radius",        body->radius.c_str(),  "Suns",    true,  true }, // locked feature, change in the future | yeah no lmao
 //      { "Density",             "5.51",  "g/cm3",   true,  true }, // (not gonna implement for now) locked feature, change in the future
         { "Age",              body->age.c_str(),  "G years", true,  true }, // locked feature, change in the future
         { "Total Velocity", body->velocity.c_str(),  "km/s", true,  true } // locked feature, change in the future
@@ -408,10 +408,10 @@ int main() {
 
     SpawnDrawer store;
     std::vector<SpawnPreset> presets = {
-        { "Small Moon",   3, 0, {},  WHITE, true, CO_MOON, MOON_BASE_RADIUS*4.5, MOON_BASE_RADIUS/3  },
-        { "Earth",        2, 0, {}, {  70, 130, 220, 255 }, false, CO_ROCKY_PLANET, ROCKY_PLANET_BASE_RADIUS*1.45, ROCKY_PLANET_BASE_RADIUS },
-        { "Jupiter",      2, 0, {}, {  70, 130, 220, 255 }, false, CO_GAS_PLANET, GAS_PLANET_BASE_RADIUS*15, GAS_PLANET_BASE_RADIUS*5.25 },
-        { "Sun",          1, 0, {}, { 255, 200,  60, 255 }, false, CO_STAR, 57.5, 13.5 }
+        { "Small Moon",   3, 0, {/* preview texture here */},  WHITE, true, CO_MOON, MOON_BASE_RADIUS*4.5, MOON_BASE_RADIUS/3  },
+        { "Earth",        2, 0, {/* preview texture here */}, {  70, 130, 220, 255 }, false, CO_ROCKY_PLANET, ROCKY_PLANET_BASE_RADIUS*1.45, ROCKY_PLANET_BASE_RADIUS },
+        { "Jupiter",      2, 0, {/* preview texture here */}, {  70, 130, 220, 255 }, false, CO_GAS_PLANET, GAS_PLANET_BASE_RADIUS*15, GAS_PLANET_BASE_RADIUS*5.25 },
+        { "Sun",          1, 0, {/* preview texture here */}, { 255, 200,  60, 255 }, false, CO_STAR, 57.5, 13.5 }
     };
     Rectangle inspectorBounds = (Rectangle){ SCREEN_WIDTH-350, 0, 350, SCREEN_HEIGHT };
     Rectangle objectStoreBounds = (Rectangle){ 0, SCREEN_HEIGHT-325.0f, SCREEN_WIDTH-inspectorBounds.width, 325.0f };
@@ -512,6 +512,9 @@ int main() {
         if (IsKeyDown(KEY_O)) CAMERA_SPEED += 55;
         if (IsKeyDown(KEY_L)) CAMERA_SPEED -= 55;
 
+        if (IsKeyDown(KEY_KP_9)) cam.fovy += 5.5f;
+        if (IsKeyDown(KEY_KP_6)) cam.fovy -= 5.5f;
+
         Vector2 mouseToPos = GetMousePosition();
 
         if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !CheckCollisionPointRec(mouseToPos, objectStoreBounds)) {
@@ -553,8 +556,8 @@ int main() {
 
         if (IsMouseButtonReleased(MOUSE_RIGHT_BUTTON)) { EnableCursor(); }
 
-        if (IsKeyPressed(KEY_EQUAL)) timeScale = fminf(timeScale * 2.0f, 600.0f);
-        if (IsKeyPressed(KEY_MINUS)) timeScale = fmaxf(timeScale * 0.5f, 0.25f);
+        if (IsKeyDown(KEY_EQUAL)) timeScale = fminf(timeScale * 2.0f, 600.0f);
+        if (IsKeyDown(KEY_MINUS)) timeScale = fmaxf(timeScale * 0.5f, 0.25f);
 
         if (IsKeyPressed(KEY_SEMICOLON)) {
             view_stars = !view_stars;
@@ -571,7 +574,7 @@ int main() {
             }
         }
 
-        if (IsKeyPressed(KEY_LEFT) && view_stars) {
+        if (IsKeyDown(KEY_LEFT) && view_stars) {
             if (current_star_index-1>=0){
                 current_star_index--;
                 current_star = stars[current_star_index];
@@ -599,7 +602,7 @@ int main() {
                 body->CelestialBody = current_star;
             }
         }
-        if (IsKeyPressed(KEY_RIGHT) && view_stars) {
+        if (IsKeyDown(KEY_RIGHT) && view_stars) {
             if (current_star_index+1<stars.size()) {
                 current_star_index++;
                 current_star = stars[current_star_index];
@@ -861,7 +864,10 @@ int main() {
                         for (std::variant<GasPlanet*, RockyPlanet*> p : star->system->planets) {
                             std::visit([&](const auto* ptr) {
                                 if (!ptr->dead && Vector3Distance(ptr->pos, cam.position) < view_out) {
-                                    SetMaterialTexture(&planetModel.materials[0], MATERIAL_MAP_DIFFUSE, (ptr->texture == nullptr) ? *planetTexture : *ptr->texture);
+                                    if (ptr->texture == nullptr) {
+                                        *ptr->texture = GenerateGasGiantTexture(GetRandomValue(0, 100000));
+                                    }
+                                    SetMaterialTexture(&planetModel.materials[0], MATERIAL_MAP_DIFFUSE, *ptr->texture);
                                     DrawModel(planetModel, ptr->pos, ptr->radius, ptr->color);
                                     //DrawSphereEx(ptr->pos, ptr->radius, 9, 9, ptr->color);
                                 }

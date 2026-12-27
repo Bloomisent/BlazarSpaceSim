@@ -61,30 +61,27 @@ Texture2D GenerateGasGiantTexture(unsigned int seed) {
 
     SetRandomSeed(seed);
 
-    Color colors[] = {
-        { 190, 125, 75, 255 },
-        { 220, 170, 110, 255 },
-        { 235, 205, 155, 255 },
-        { 160, 100, 65, 255 },
-        { 245, 220, 180, 255 }
+    Color colors[] = { // monotone colors
+        { 139, 139, 139, 255 },
+        { 178, 178, 178, 255 },
+        { 208, 208, 208, 255 },
+        { 114, 114, 114, 255 },
+        { 223, 223, 223, 255 }
     };
 
     float phase = random_float(0.0f, 6.28f);
     float frequency = random_float(35.0f, 55.0f);
 
-    for (int y = 0; y < HEIGHT; y++)
-    {
-        for (int x = 0; x < WIDTH; x++)
-        {
+    float intensity = 0.55f;
+
+    for (int y = 0; y < HEIGHT; y++) {
+        for (int x = 0; x < WIDTH; x++) {
             float u = (float)x / WIDTH;
             float v = (float)y / HEIGHT;
 
             // Horizontal atmospheric bands.
             float band = sinf(v * frequency + phase);
-
-            // Distort the bands slightly.
-            float distortion =
-                sinf(u * 18.0f + v * 12.0f) * 0.15f;
+            float distortion = sinf(u * 18.0f + v * 12.0f) * intensity;
 
             band += distortion;
 
@@ -96,7 +93,6 @@ Texture2D GenerateGasGiantTexture(unsigned int seed) {
     }
 
     Texture2D texture = LoadTextureFromImage(image);
-
     UnloadImage(image);
 
     return texture;
