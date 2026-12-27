@@ -72,7 +72,7 @@ Texture2D GenerateGasGiantTexture(unsigned int seed) {
     float phase = random_float(0.0f, 6.28f);
     float frequency = random_float(35.0f, 55.0f);
 
-    float intensity = 0.55f;
+    float intensity = random_float(0.09f, 0.55f);
 
     for (int y = 0; y < HEIGHT; y++) {
         for (int x = 0; x < WIDTH; x++) {

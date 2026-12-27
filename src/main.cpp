@@ -358,7 +358,7 @@ int main() {
 
     bool view_stars = false;
 
-    int current_star_index = 1; // 0 is root
+    int current_star_index = 1;
     Star* current_star = stars[current_star_index];
     Star* cam_viewed_star = nullptr;
 
@@ -522,7 +522,10 @@ int main() {
         if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !CheckCollisionPointRec(mouseToPos, objectStoreBounds)) {
             const SpawnConfig& cfg = store.GetConfig();
             const SpawnPreset& chosen = presets[cfg.selectedPresetIndex];
+
             // TODO: store, do it soon jackass (i am, dumb fuck)
+
+            std::printf("%i", cfg.selectedPresetIndex);
 
             CelestialObject type = chosen.type;
             float mass = chosen.mass;
@@ -577,7 +580,7 @@ int main() {
         }
 
         if (IsKeyPressed(KEY_LEFT) && view_stars) {
-            if (current_star_index-1>=0){
+            if (current_star_index-1>=1){
                 current_star_index--;
                 current_star = stars[current_star_index];
 
@@ -602,12 +605,17 @@ int main() {
                 };
 
                 body->CelestialBody = current_star;
+                std::printf("x: %g, y:%g, z: %g\n", current_star->pos.x, current_star->pos.y, current_star->pos.z);
+                std::printf("name: %s\n", current_star->name);
             }
         }
         if (IsKeyPressed(KEY_RIGHT) && view_stars) {
             if (current_star_index+1<stars.size()) {
                 current_star_index++;
                 current_star = stars[current_star_index];
+
+                std::string type = "Star"; // change this as we allow other bodies to be viewed (with typeof())
+                body->subtitle = type;
 
                 body->name = std::string(current_star->name);
                 body->mass = std::to_string(current_star->mass/57.5);
@@ -665,29 +673,36 @@ int main() {
         // ---- Camera rotation --------------------------------------------
 
         mouse = GetMouseDelta();
-        if (camera_rotate_around && view_stars && current_star && !current_star->dead) {
+        if (view_stars && current_star && !current_star->dead) {
+            if (IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) {
+                starOrbitYaw -= cam_rot.x * ORBIT_SENSITIVITY;
+                starOrbitPitch += cam_rot.y * ORBIT_SENSITIVITY;
 
-            if (IsMouseButtonDown(MOUSE_RIGHT_BUTTON)) {
-                Vector3 offset = Vector3Subtract(cam.position, current_star->pos);
-                offset = Vector3RotateByAxisAngle(
-                    offset,
-                    { 0.0f, 1.0f, 0.0f },
-                    -cam_rot.x * 0.005f
+                starOrbitPitch = Clamp(
+                    starOrbitPitch,
+                    MIN_ORBIT_PITCH,
+                    MAX_ORBIT_PITCH
                 );
-                Vector3 forward = Vector3Normalize(Vector3Negate(offset));
-                Vector3 right = Vector3Normalize(
-                    Vector3CrossProduct(forward, cam.up)
-                );
-                offset = Vector3RotateByAxisAngle(
-                    offset,
-                    right,
-                    cam_rot.y * 0.005f
-                );
-                cam.position = Vector3Add(current_star->pos, offset);
             }
-            cam.target = current_star->pos;
 
+            float cp = cosf(starOrbitPitch);
+
+            Vector3 offset = {
+                sinf(starOrbitYaw) * cp,
+                sinf(starOrbitPitch),
+                cosf(starOrbitYaw) * cp
+            };
+
+            cam.position = Vector3Add(
+                current_star->pos,
+                Vector3Scale(offset, starOrbitDistance)
+            );
+
+            cam.target = current_star->pos;
+            cam_viewed_star = current_star;
         } else {
+            cam_viewed_star = nullptr;
+
             UpdateCameraPro(
                 &cam,
                 (Vector3){ 0.0f, 0.0f, 0.0f },
@@ -846,7 +861,7 @@ int main() {
             BeginMode3D(cam);
             rlDisableBackfaceCulling(); // Render the inside of the cube
                 rlDisableDepthMask();       // Prevent skybox from blocking 3D objects
-                DrawModel(skybox, cam.position, 1.0f, WHITE);
+                DrawModel(skybox, (Vector3){0, 0, 0}, 1.0f, WHITE);
             rlEnableBackfaceCulling();
             rlEnableDepthMask();
 
