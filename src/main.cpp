@@ -105,10 +105,33 @@ int main() {
     const Color DEFAULT_STAR_COLOR = WHITE;
     const Color PALE_YELLOW = { 255, 255, 197, 255 };
 
+    // Lighting Shader
+
+    Shader lightingShader = LoadShader("resources/shaders/glsl330/lighting.vs", "resources/shaders/glsl330/lighting.fs");
+    if (lightingShader.id == 0) {
+        TraceLog(LOG_ERROR, "Failed to load lighting shader");
+    }
+    int ambientLoc = GetShaderLocation(lightingShader, "ambient");
+
+    Vector4 ambient = {0.5f, 0.5f, 0.5f, 0.1f};
+
+    SetShaderValue(
+        lightingShader,
+        ambientLoc,
+        &ambient,
+        SHADER_UNIFORM_VEC4
+    );
+
+    int lightPositionLoc = GetShaderLocation(lightingShader, "lights[0].position");
+    int lightColorLoc = GetShaderLocation(lightingShader, "lights[0].color");
+    int lightIntensityLoc = GetShaderLocation(lightingShader, "lights[0].intensity");
+    int lightEnabledLoc = GetShaderLocation(lightingShader, "lights[0].enabled");
+    int lightTypeLoc = GetShaderLocation(lightingShader, "lights[0].type");
+
     // ------------------------------------------------------------------------
     //  Stars and their systems
     // ------------------------------------------------------------------------
-    //
+
     // Star Texture
     Image img = GenImageCellular(512, 512, 64);
     starTexture = (Texture2D*)malloc(1 * sizeof(Texture2D));
@@ -123,6 +146,7 @@ int main() {
 
     Model planetModel = LoadModelFromMesh(GenMeshSphere(1.0f, 32, 32));
     SetTextureFilter(*planetTexture, TEXTURE_FILTER_BILINEAR);
+    planetModel.materials[0].shader = lightingShader;
 
     for (int s = 0; s < STAR_LIMIT; s++) {
         char  temp_name[16];
@@ -915,6 +939,24 @@ int main() {
                                             ptr->texture = planetTexture;
                                     }
                                     SetMaterialTexture(&planetModel.materials[0], MATERIAL_MAP_DIFFUSE, *ptr->texture);
+                                    Vector3 lightPosition = star->pos;
+
+                                    Vector4 lightColor = {
+                                        star->color.r / 255.0f,
+                                        star->color.g / 255.0f,
+                                        star->color.b / 255.0f,
+                                        1.0f
+                                    };
+
+                                    float lightIntensity = 100000.0f;
+                                    int lightEnabled = 1;
+                                    int lightType = 1; // LIGHT_POINT
+
+                                    SetShaderValue(lightingShader, lightPositionLoc, &lightPosition, SHADER_UNIFORM_VEC3);
+                                    SetShaderValue(lightingShader, lightColorLoc, &lightColor, SHADER_UNIFORM_VEC4);
+                                    SetShaderValue(lightingShader, lightIntensityLoc, &lightIntensity, SHADER_UNIFORM_FLOAT);
+                                    SetShaderValue(lightingShader, lightEnabledLoc, &lightEnabled, SHADER_UNIFORM_INT);
+                                    SetShaderValue(lightingShader, lightTypeLoc, &lightType, SHADER_UNIFORM_INT);
                                     DrawModel(planetModel, ptr->pos, ptr->radius, ptr->color);
                                 }
                             }, p);

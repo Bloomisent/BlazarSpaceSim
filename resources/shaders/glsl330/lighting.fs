@@ -38,6 +38,7 @@ void main() {
 
     for (int i = 0; i < MAX_LIGHTS; i++) {
         if (lights[i].enabled == 1) {
+            float attenuation = 1.0;
             vec3 light = vec3(0.0);
 
             if (lights[i].type == LIGHT_DIRECTIONAL) {
@@ -46,11 +47,9 @@ void main() {
 
             if (lights[i].type == LIGHT_POINT) {
                 vec3 lightVector = lights[i].position - fragPosition;
-
                 float distanceToLight = length(lightVector);
 
                 light = normalize(lightVector);
-
                 attenuation = 1.0 / max(
                     distanceToLight * distanceToLight,
                     1.0
@@ -58,12 +57,11 @@ void main() {
             }
 
             float NdotL = max(dot(normal, light), 0.0);
-            float attenuation = 1.0;
             lightDot += lights[i].color.rgb * NdotL * attenuation * lights[i].intensity;
 
             float specCo = 0.0;
             if (NdotL > 0.0) specCo = pow(max(0.0, dot(viewD, reflect(-(light), normal))), 16.0); // 16 refers to shine
-            specular += specCo;
+            specular += specCo * attenuation * lights[i].intensity;
         }
     }
 
