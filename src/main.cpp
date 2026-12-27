@@ -3,6 +3,8 @@
 #include <cstring>
 #include <ctime>
 #include <cmath>
+
+#include <typeinfo>
 #include <string>
 #include <variant>
 #include <vector>
@@ -862,14 +864,16 @@ int main() {
                     }
                     if (star->system != nullptr) {
                         for (std::variant<GasPlanet*, RockyPlanet*> p : star->system->planets) {
-                            std::visit([&](const auto* ptr) {
+                            std::visit([&](auto* ptr) {
                                 if (!ptr->dead && Vector3Distance(ptr->pos, cam.position) < view_out) {
                                     if (ptr->texture == nullptr) {
-                                        *ptr->texture = GenerateGasGiantTexture(GetRandomValue(0, 100000));
+                                        if (typeid(*ptr) == typeid(GasPlanet))
+                                            *ptr->texture = GenerateGasGiantTexture(GetRandomValue(0, 100000));
+                                        else
+                                            ptr->texture = planetTexture;
                                     }
                                     SetMaterialTexture(&planetModel.materials[0], MATERIAL_MAP_DIFFUSE, *ptr->texture);
                                     DrawModel(planetModel, ptr->pos, ptr->radius, ptr->color);
-                                    //DrawSphereEx(ptr->pos, ptr->radius, 9, 9, ptr->color);
                                 }
                             }, p);
                         }
