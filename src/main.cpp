@@ -245,6 +245,36 @@ int main() {
     }
 
     // ------------------------------------------------------------------------
+    //  Rogue Planets
+    // ------------------------------------------------------------------------
+    bool* gassy = (bool*)malloc(sizeof(bool));
+    *gassy = false;
+    for (int n = 0; n < ROGUE_PLANET_LIMIT; n++) {
+        float size = 0;
+        char temp_name[16];
+        generate_random_name(temp_name, sizeof(temp_name));
+
+        auto choose = [gassy, temp_name, size](){
+            std::variant<GasPlanet*, RockyPlanet*> res;
+            if (random_float(-10, 10) > 0) {
+                res = RockyPlanet_Create(temp_name, { 0 }, random_color(), { 0 }, size, size * 10.0f, 0);
+            } else {
+                *gassy = true;
+                res = GasPlanet_Create(temp_name, { 0 }, random_color(), { 0 }, size, size * 10.0f, 0);
+            }
+            return res;
+        };
+        std::variant<GasPlanet*, RockyPlanet*> planet = choose();
+        roguePlanets.push_back(planet);
+        size = (*gassy) ? random_float(GAS_PLANET_BASE_RADIUS, GAS_PLANET_MAX_RADIUS) : random_float(ROCKY_PLANET_BASE_RADIUS, ROCKY_PLANET_MAX_RADIUS);
+
+        std::visit([&](auto* ptr) {
+            ptr->radius = size;
+            ptr->pos = random_pos();
+        }, planet);
+    }
+
+    // ------------------------------------------------------------------------
     //  Galaxies
     // ------------------------------------------------------------------------
     const float separation = 1640000.0f;
@@ -464,7 +494,7 @@ int main() {
         int steps = 0;
 
         while (accumulator >= dt && steps < MAX_SUBSTEPS) { // physics updater
-            chunkManager.UpdateBuckets(stars, nstars, nebulas);
+            chunkManager.UpdateBuckets(stars, nstars, nebulas, roguePlanets);
             UpdateStarsGravityChunked(galacticCores, chunkManager, static_cast<float>(dt));
 
             // note: other physics updaters can go here
@@ -537,7 +567,7 @@ int main() {
 
             float t = (FLAT_PLANE - mouseRay.position.y) / mouseRay.direction.y;
 
-            if (t < 0.0f) continue; // Intersection is behind the camera.
+            if (t < 0.0f) continue;
 
             Vector3 mouseToWorld = Vector3Add(mouseRay.position, Vector3Scale(mouseRay.direction, t));
             mouseToWorld.y = FLAT_PLANE;
@@ -545,12 +575,12 @@ int main() {
             if (type == CO_STAR) {
                 Star* newborn = Star_Create(name.c_str(), mouseToWorld, YELLOW, (Vector3){ 0.0f, 0.0f, 0.0f }, radius, mass, nullptr, 0, starTexture);
                 stars.push_back(newborn);
-            } else if (type == CO_GAS_PLANET) {
-                std::variant<GasPlanet*, RockyPlanet*> newborn = RockyPlanet_Create(name.c_str(), mouseToWorld, BLUE, (Vector3){ 0.0f, 0.0f, 0.0f }, radius, mass, 0);
-                stars[0]->system->planets.push_back(newborn);
             } else if (type == CO_ROCKY_PLANET) {
+                std::variant<GasPlanet*, RockyPlanet*> newborn = RockyPlanet_Create(name.c_str(), mouseToWorld, BLUE, (Vector3){ 0.0f, 0.0f, 0.0f }, radius, mass, 0);
+                roguePlanets.push_back(newborn);
+            } else if (type == CO_GAS_PLANET) {
                 std::variant<GasPlanet*, RockyPlanet*> newborn = GasPlanet_Create(name.c_str(), mouseToWorld, BLUE, (Vector3){ 0.0f, 0.0f, 0.0f }, radius, mass, 0);
-                stars[0]->system->planets.push_back(newborn);
+                roguePlanets.push_back(newborn);
             }
         }
 
@@ -605,8 +635,6 @@ int main() {
                 };
 
                 body->CelestialBody = current_star;
-                std::printf("x: %g, y:%g, z: %g\n", current_star->pos.x, current_star->pos.y, current_star->pos.z);
-                std::printf("name: %s\n", current_star->name);
             }
         }
         if (IsKeyPressed(KEY_RIGHT) && view_stars) {
@@ -734,8 +762,7 @@ int main() {
 
             lensViewDepth[lensCount] = Vector3DotProduct(camToBh, camForward);
 
-            lensScreenPos[lensCount] = { screenPos.x / (float)SCREEN_WIDTH,
-                                         1.0f - (screenPos.y / (float)SCREEN_HEIGHT) };
+            lensScreenPos[lensCount] = { screenPos.x / (float)SCREEN_WIDTH, 1.0f - (screenPos.y / (float)SCREEN_HEIGHT) };
 
             // fuck i need to learn physics more ✌️
             float schwarzschildRadius = (2.0f * GRAVITY_G * s->mass) / (SIM_SPEED_OF_LIGHT * SIM_SPEED_OF_LIGHT);
@@ -907,6 +934,21 @@ int main() {
                 } else if (auto* nebPtr = std::get_if<Nebula*>(&body)) {
                     Nebula* nebula = (*nebPtr);
                     if (!nebula->dead) DrawSphereEx(nebula->pos, nebula->radius, 16, 16, nebula->color);
+                } else if (auto* gasPtr = std::get_if<GasPlanet*>(&body)) {
+                    GasPlanet* gas = (*gasPtr);
+                    if (!gas->dead) {
+                        if (gas->texture == nullptr) {
+                            if (typeid(*gas) == typeid(GasPlanet))
+                                *gas->texture = GenerateGasGiantTexture(GetRandomValue(0, 100000));
+                            else
+                                gas->texture = planetTexture;
+                        }
+                        SetMaterialTexture(&planetModel.materials[0], MATERIAL_MAP_DIFFUSE, *gas->texture);
+                        DrawModel(planetModel, gas->pos, gas->radius, gas->color);
+                    }
+                } else if (auto* rockyPtr = std::get_if<RockyPlanet*>(&body)) {
+                    RockyPlanet* rocky = (*rockyPtr);
+                    if (!rocky->dead) DrawSphereEx(rocky->pos, rocky->radius, 16, 16, rocky->color);
                 }
             });
 
@@ -1029,6 +1071,22 @@ int main() {
                 } else if (auto* nsPtr = std::get_if<NeutronStar*>(&body)) {
                     if (!(*nsPtr)->dead) {
                         DrawLabel((*nsPtr)->full_name, (*nsPtr)->pos, cam, camForward, LABEL_MAX_DEPTH * 7.5, false);
+                    }
+                } else if (auto* gasPtr = std::get_if<GasPlanet*>(&body)) {
+                    if (!(*gasPtr)->dead) {
+                        DrawLabel((*gasPtr)->full_name, (*gasPtr)->pos, cam, camForward, LABEL_MAX_DEPTH * 7.5, false);
+                    }
+                } else if (auto* rkyPtr = std::get_if<RockyPlanet*>(&body)) {
+                    if (!(*rkyPtr)->dead) {
+                        DrawLabel((*rkyPtr)->full_name, (*rkyPtr)->pos, cam, camForward, LABEL_MAX_DEPTH * 7.5, false);
+                    }
+                } else if (auto* moonPtr = std::get_if<Moon*>(&body)) {
+                    if (!(*moonPtr)->dead) {
+                        DrawLabel((*moonPtr)->full_name, (*moonPtr)->pos, cam, camForward, LABEL_MAX_DEPTH * 7.5, false);
+                    }
+                } else if (auto* astPtr = std::get_if<Asteroid*>(&body)) {
+                    if (!(*astPtr)->dead) {
+                        DrawLabel((*astPtr)->full_name, (*astPtr)->pos, cam, camForward, LABEL_MAX_DEPTH * 7.5, false);
                     }
                 }
             });

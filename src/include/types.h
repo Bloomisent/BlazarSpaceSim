@@ -13,6 +13,10 @@
 extern float view_out;
 extern float start_y;
 
+struct Asteroid;
+struct Moon;
+struct RockyPlanet;
+struct GasPlanet;
 struct Star;
 struct NeutronStar;
 struct Nebula;
@@ -38,7 +42,7 @@ struct ChunkCoordHash {
     }
 };
 
-using SpatialBody = std::variant<Star*, NeutronStar*, Nebula*>;
+using SpatialBody = std::variant<Asteroid*, Moon*, RockyPlanet*, GasPlanet*, Star*, NeutronStar*, Nebula*>;
 struct Chunk {
     std::vector<SpatialBody> bodies;
 };

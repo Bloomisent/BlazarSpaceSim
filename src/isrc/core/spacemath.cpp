@@ -157,75 +157,6 @@ Vector3 GravityPull(Vector3 at, Vector3 from, float mass) {
     return Vector3Scale(dir, (GRAVITY_G * mass) / dist_sq);
 }
 
-void UpdateStarsGravity(float dt) {
-
-    for (size_t i = 0; i < stars.size(); i++) {
-        if (stars[i]->dead) continue;
-
-        Vector3 accel = { 0, 0, 0 };
-        for (size_t j = 0; j < stars.size(); j++) {
-            if (i == j || stars[j]->dead) continue;
-            accel = Vector3Add(accel, GravityPull(stars[i]->pos, stars[j]->pos, stars[j]->mass));
-        }
-        for (size_t j = 0; j < nstars.size(); j++) {
-            if (nstars[j]->dead) continue;
-            accel = Vector3Add(accel, GravityPull(stars[i]->pos, nstars[j]->pos, nstars[j]->mass));
-        }
-        for (size_t j = 0; j < nebulas.size(); j++) {
-            if (nebulas[j]->dead) continue;
-            accel = Vector3Add(accel, GravityPull(stars[i]->pos, nebulas[j]->pos, nebulas[j]->mass));
-        }
-        stars[i]->velocity = Vector3Add(stars[i]->velocity, Vector3Scale(accel, dt));
-    }
-    for (size_t i = 0; i < nstars.size(); i++) {
-        if (nstars[i]->dead) continue;
-
-        Vector3 accel = { 0.0f, 0.0f, 0.0f };
-        for (size_t j = 0; j < nstars.size(); j++) {
-            if (i == j || nstars[j]->dead) continue;
-            accel = Vector3Add(accel, GravityPull(nstars[i]->pos, nstars[j]->pos, nstars[j]->mass));
-        }
-        for (size_t j = 0; j < stars.size(); j++) {
-            if (stars[j]->dead) continue;
-            accel = Vector3Add(accel, GravityPull(nstars[i]->pos, stars[j]->pos, stars[j]->mass));
-        }
-        for (size_t j = 0; j < nebulas.size(); j++) {
-            if (nebulas[j]->dead) continue;
-            accel = Vector3Add(accel, GravityPull(nstars[i]->pos, nebulas[j]->pos, nebulas[j]->mass));
-        }
-        nstars[i]->velocity = Vector3Add(nstars[i]->velocity, Vector3Scale(accel, dt));
-    }
-    for (size_t i = 0; i < nebulas.size(); i++) {
-        if (nebulas[i]->dead) continue;
-
-        Vector3 accel = { 0.0f, 0.0f, 0.0f };
-        for (size_t j = 0; j < nebulas.size(); j++) {
-            if (i == j || nebulas[j]->dead) continue;
-            accel = Vector3Add(accel, GravityPull(nebulas[i]->pos, nebulas[j]->pos, nebulas[j]->mass));
-        }
-        for (size_t j = 0; j < stars.size(); j++) {
-            if (stars[j]->dead) continue;
-            accel = Vector3Add(accel, GravityPull(nebulas[i]->pos, stars[j]->pos, stars[j]->mass));
-        }
-        for (size_t j = 0; j < nstars.size(); j++) {
-            if (nstars[j]->dead) continue;
-            accel = Vector3Add(accel, GravityPull(nebulas[i]->pos, nstars[j]->pos, nstars[j]->mass));
-        }
-        nstars[i]->velocity = Vector3Add(nstars[i]->velocity, Vector3Scale(accel, dt));
-    }
-
-    // Integrate positions
-    for (auto* star : stars) {
-        if (!star->dead && !star->inOrbit) star->pos = Vector3Add(star->pos, Vector3Scale(star->velocity, dt));
-    }
-    for (auto* nstar : nstars) {
-        if (!nstar->dead) nstar->pos = Vector3Add(nstar->pos, Vector3Scale(nstar->velocity, dt));
-    }
-    for (auto* nebula : nebulas) {
-        if (!nebula->dead) nebula->pos = Vector3Add(nebula->pos, Vector3Scale(nebula->velocity, dt));
-    }
-}
-
 Vector3 ComputeGravityAccel(Vector3 posA, Vector3 posB, float massB, float softeningSq) {
     Vector3 diff = { posB.x - posA.x, posB.y - posA.y, posB.z - posA.z };
     float distSq = diff.x * diff.x + diff.y * diff.y + diff.z * diff.z + softeningSq;
@@ -279,6 +210,11 @@ void UpdateStarsGravityChunked(const std::vector<Star*>& galacticCores, ChunkMan
     for (Star* s : stars) applyGravityToBody(s);
     for (NeutronStar* ns : nstars) applyGravityToBody(ns);
     for (Nebula* nb : nebulas) applyGravityToBody(nb);
+    for (std::variant<GasPlanet*, RockyPlanet*> planet : roguePlanets) {
+        std::visit([&](auto* planetPtr) {
+            applyGravityToBody(planetPtr);
+        }, planet);
+    }
 
     // Advance positions after all accelerations are computed
     for (Star* s : stars) {
@@ -301,6 +237,15 @@ void UpdateStarsGravityChunked(const std::vector<Star*>& galacticCores, ChunkMan
             nb->pos.y += nb->velocity.y * dt;
             nb->pos.z += nb->velocity.z * dt;
         }
+    }
+    for (std::variant<GasPlanet*, RockyPlanet*> planet : roguePlanets) {
+        std::visit([&](auto* planetPtr){
+            if (planetPtr && !planetPtr->dead) {
+                planetPtr->pos.x += planetPtr->velocity.x * dt;
+                planetPtr->pos.y += planetPtr->velocity.y * dt;
+                planetPtr->pos.z += planetPtr->velocity.z * dt;
+            }
+        }, planet);
     }
 }
 

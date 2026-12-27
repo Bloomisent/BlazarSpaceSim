@@ -6,6 +6,7 @@ Trying to be the best cross-platform Space Simulator.
 
 Raylib, must be pre-installed on your system.
 C++ compiler, such as g++
+Cmake must also be installed.
 
 # Prerequisites::Raylib
 
@@ -16,6 +17,12 @@ On Windows, you can get Raylib via the commands below:
 `winget install raysan5.raylib && setx PATH "%PATH%;C:\raylib\w64devkit\bin"`
 
 Otherwise, you can get Raylib from [here](https://www.raylib.com/).
+
+# How to Play
+
+You can play the game directly without any manual builds by going to the release section of the github and downloading the binary for your Operating System.
+**When downloading the binary,** please download the resources folder from the github and place it in the same directory as the binary.
+**NOTE:** Only x84-64 architecture is supported as of the now. ARM is not supported - sorry macOS people!
 
 # Build
 

@@ -15,7 +15,7 @@ public:
     static Vector3 ChunkToWorldCorner(ChunkCoord coord);
 
     // Call once after UpdateStarsGravity()
-    void UpdateBuckets(const std::vector<Star*>& stars, const std::vector<NeutronStar*>& nstars, const std::vector<Nebula*>& nebulas);
+    void UpdateBuckets(const std::vector<Star*>& stars, const std::vector<NeutronStar*>& nstars, const std::vector<Nebula*>& nebulas, const std::vector<std::variant<GasPlanet*, RockyPlanet*>>& roguePlanets);
     template <typename Func>
     void ForEachNearbyBody(Vector3 centerPos, int maxRadius, Func&& callback) {
         int chunkRadius = static_cast<int>(std::ceil(static_cast<float>(maxRadius) / static_cast<float>(CHUNK_SIZE)));

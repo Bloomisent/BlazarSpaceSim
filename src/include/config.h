@@ -27,7 +27,7 @@ constexpr float STAR_BASE_RADIUS = 8.0f;
 constexpr float STAR_MAX_RADIUS  = 45.0f;
 
 constexpr int PLANET_LIMIT = 6;
-constexpr int ROGUE_PLANET_LIMIT = 540;
+constexpr int ROGUE_PLANET_LIMIT = 1540;
 constexpr float GAS_PLANET_BASE_RADIUS = 0.55f;
 constexpr float GAS_PLANET_MAX_RADIUS  = 1.35f;
 

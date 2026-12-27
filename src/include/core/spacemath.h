@@ -2,14 +2,16 @@
 
 #include <raylib.h>
 #include <cmath>
+#include <variant>
 
 #include "../core/chunk.h"
 #include "../types.h"
 
 extern SupernovaEffect supernovas[];
 extern std::vector<Star*> stars;
-extern std::vector<NeutronStar*>  nstars;
+extern std::vector<NeutronStar*> nstars;
 extern std::vector<Nebula*> nebulas;
+extern std::vector<std::variant<GasPlanet*, RockyPlanet*>> roguePlanets;
 
 extern Star* blackhole;
 
@@ -26,7 +28,6 @@ void UpdateSupernovas();
 Vector3 GravityPull(Vector3 at, Vector3 from, float mass);
 Vector3 ComputeGravityAccel(Vector3 posA, Vector3 posB, float massB, float softeningSq = 25.0f);
 void UpdateStarsGravityChunked(const std::vector<Star*>& galacticCores, ChunkManager& chunkManager, float dt);
-void UpdateStarsGravity(float dt);
 
 bool EnterPhase(Star* star, int phase, float massScale);
 void EvolveStar(Star* star, Color paleYellow);
