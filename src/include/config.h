@@ -20,16 +20,16 @@ constexpr float NEBULA_MAX_RADIUS  = 145.0f;
 
 constexpr int NEUTRONSTAR_LIMIT = GALAXY_COUNT * NEUTRONSTARS_PER_GALAXY;
 constexpr float NEUTRONSTAR_BASE_RADIUS = 0.15f;
-constexpr float NEUTRONSTAR_MAX_RADIUS  = 1.0f;
+constexpr float NEUTRONSTAR_MAX_RADIUS  = 4.0f;
 
 constexpr int STAR_LIMIT = GALAXY_COUNT * STARS_PER_GALAXY;
-constexpr float STAR_BASE_RADIUS = 8.0f;
-constexpr float STAR_MAX_RADIUS  = 45.0f;
+constexpr float STAR_BASE_RADIUS = 18.0f;
+constexpr float STAR_MAX_RADIUS  = 185.0f;
 
 constexpr int PLANET_LIMIT = 6;
 constexpr int ROGUE_PLANET_LIMIT = 1540;
-constexpr float GAS_PLANET_BASE_RADIUS = 0.55f;
-constexpr float GAS_PLANET_MAX_RADIUS  = 1.35f;
+constexpr float GAS_PLANET_BASE_RADIUS = 0.45f;
+constexpr float GAS_PLANET_MAX_RADIUS  = 0.95f;
 
 constexpr float ROCKY_PLANET_BASE_RADIUS = 0.15f;
 constexpr float ROCKY_PLANET_MAX_RADIUS  = 0.55f;
@@ -57,8 +57,8 @@ constexpr float LABEL_MAX_DEPTH = 950.0f;   // labels disappear outside of this 
 
 constexpr int CHUNK_LOAD_MULTIPLIER = 2;
 
-constexpr float SUN_MASS = 57.5f;
-constexpr float SUN_RADIUS = 45.0f;
+constexpr float SUN_MASS = STAR_BASE_RADIUS*5.5;
+constexpr float SUN_RADIUS = STAR_BASE_RADIUS;
 
 constexpr float G_YEAR = 10000.0f;
 

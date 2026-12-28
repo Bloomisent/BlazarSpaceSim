@@ -6,6 +6,7 @@
 
 #include <typeinfo>
 #include <string>
+#include <format>
 #include <variant>
 #include <vector>
 #include <algorithm>
@@ -150,17 +151,17 @@ int main() {
 
     for (int s = 0; s < STAR_LIMIT; s++) {
         char  temp_name[16];
-        float size;
+        float radius = 0.0f;
 
         float age = (int)random_float(1.0f, 55.0f);
 
         generate_random_name(temp_name, sizeof(temp_name));
-        size = STAR_BASE_RADIUS + (STAR_MAX_RADIUS - STAR_BASE_RADIUS) * powf(random_float(0.0f, 1.0f), 3.0f);
+        radius = STAR_BASE_RADIUS + (STAR_MAX_RADIUS - STAR_BASE_RADIUS) * powf(random_float(0.0f, 1.0f), 3.0f);
 
         Vector3 star_pos = random_pos();
         star_pos.y = FLAT_PLANE;
 
-        stars[s] = Star_Create(temp_name, star_pos, DEFAULT_STAR_COLOR, (Vector3){ 0.0f, 0.0f, 0.0f }, size, size * 140.0f, nullptr, age, starTexture);
+        stars[s] = Star_Create(temp_name, star_pos, DEFAULT_STAR_COLOR, (Vector3){ 0.0f, 0.0f, 0.0f }, radius, std::pow(radius, (1/0.8f)), nullptr, age, starTexture);
 
         Star_System* system = new Star_System();
         star_systems[s] = system;
@@ -177,23 +178,25 @@ int main() {
         for (int p = 0; p < PLANET_LIMIT; p++) {
             generate_random_name(temp_name, sizeof(temp_name));
 
-            auto choose = [gassy, temp_name, size](){
+            auto choose = [gassy, temp_name, radius](){
                 std::variant<GasPlanet*, RockyPlanet*> res;
                 if (random_float(-10, 10) > 0) {
-                    res = RockyPlanet_Create(temp_name, { 0 }, random_color(), { 0 }, size, size * 10.0f, 0);
+                    res = RockyPlanet_Create(temp_name, { 0 }, random_color(), { 0 }, radius, radius * 10.0f, 0);
                 } else {
                     *gassy = true;
-                    GasPlanet* g = GasPlanet_Create(temp_name, { 0 }, random_color(), { 0 }, size, size * 10.0f, 0);
+                    GasPlanet* g = GasPlanet_Create(temp_name, { 0 }, random_color(), { 0 }, radius, radius * 10.0f, 0);
                     res = g;
                 }
                 return res;
             };
             std::variant<GasPlanet*, RockyPlanet*> planet = choose();
             system->planets.push_back(planet);
-            size = (*gassy) ? random_float(GAS_PLANET_BASE_RADIUS, GAS_PLANET_MAX_RADIUS) : random_float(ROCKY_PLANET_BASE_RADIUS, ROCKY_PLANET_MAX_RADIUS);
+            radius = (*gassy) ? random_float(GAS_PLANET_BASE_RADIUS, GAS_PLANET_MAX_RADIUS) : random_float(ROCKY_PLANET_BASE_RADIUS, ROCKY_PLANET_MAX_RADIUS);
+            float mass = (*gassy) ? std::pow(radius, 1) : std::pow(radius, (1/0.29));
 
             std::visit([&](auto* ptr) {
-                ptr->radius = size;
+                ptr->radius = radius;
+                ptr->mass = mass;
                 RandomizeOrbit(ptr->orbit, stars[s]->radius * 5.0f + (p + 1) * 235.0f, 0.01f, 0.15f, 0.05f);
             }, planet);
 
@@ -213,9 +216,9 @@ int main() {
 
             for (int m = 0; m < moonAmount; m++) {
                 generate_random_name(temp_name, sizeof(temp_name));
-                size = random_float(MOON_BASE_RADIUS, MOON_MAX_RADIUS);
+                radius = random_float(MOON_BASE_RADIUS, MOON_MAX_RADIUS);
 
-                Moon* moon = Moon_Create(temp_name, { 0 }, random_color(), { 0 }, size, size * 10.0f, planet, 0);
+                Moon* moon = Moon_Create(temp_name, { 0 }, random_color(), { 0 }, radius, radius * 10.0f, planet, 0);
                 system->moons.push_back(moon);
                 std::visit([&](auto* ptr) {
                     RandomizeOrbit(moon->orbit, ptr->radius * 10.0f + (m + 1) * 12.0f, 0.01f, 0.08f, 0.1f);
@@ -227,9 +230,9 @@ int main() {
         // Asteroids
         for (int a = 0; a < ASTEROID_LIMIT; a++) {
             generate_random_name(temp_name, sizeof(temp_name));
-            size = random_float(ASTEROID_BASE_RADIUS, ASTEROID_MAX_RADIUS);
+            radius = random_float(ASTEROID_BASE_RADIUS, ASTEROID_MAX_RADIUS);
 
-            Asteroid* asteroid = Asteroid_Create(temp_name, { 0 }, BROWN, { 0 }, size, size * 10.0f, 0);
+            Asteroid* asteroid = Asteroid_Create(temp_name, { 0 }, BROWN, { 0 }, radius, radius * 24.0f, 0);
             system->asteroids.push_back(asteroid);
             RandomizeOrbit(asteroid->orbit, stars[s]->radius * 12.0f + (a + 1) * 35.0f, 0.05f, 0.35f, 0.25f);
         }
@@ -435,16 +438,14 @@ int main() {
     previewCam.fovy = 45.0f;
     previewCam.projection = CAMERA_PERSPECTIVE;
 
-    current_star = stars[0];
-
     BodyData* body = new BodyData();
     body->name = std::string(current_star->name);
-    body->mass = std::to_string(current_star->mass/SUN_MASS);
-    body->radius = std::to_string(current_star->radius/SUN_RADIUS);
-    body->age = std::to_string(current_star->age/10000);
+    body->mass = std::format("{}", current_star->mass/SUN_MASS);
+    body->radius = std::format("{}", current_star->radius/SUN_RADIUS);
+    body->age = std::format("{}", current_star->age/10000);
 
     Vector3 vel = current_star->velocity;
-    std::string vel_str = "{ " + std::to_string(vel.x) + ", " + std::to_string(vel.y) + ", " + std::to_string(vel.z) + " }";
+    std::string vel_str = "{ " + std::format("{}", vel.x)  + ", " + std::format("{}", vel.y) + ", " + std::format("{}", vel.z) + " }";
     body->velocity = vel_str;
 
     body->CelestialBody = current_star;
@@ -466,7 +467,9 @@ int main() {
         { "Small Moon",   3, 0, {/* preview texture here */},  WHITE, true, CO_MOON, MOON_BASE_RADIUS*4.5, MOON_BASE_RADIUS/3  },
         { "Earth",        2, 0, {/* preview texture here */}, {  70, 130, 220, 255 }, false, CO_ROCKY_PLANET, ROCKY_PLANET_BASE_RADIUS*1.45, ROCKY_PLANET_BASE_RADIUS },
         { "Jupiter",      2, 0, {/* preview texture here */}, {  70, 130, 220, 255 }, false, CO_GAS_PLANET, GAS_PLANET_BASE_RADIUS*15, GAS_PLANET_BASE_RADIUS*5.25 },
-        { "Sun",          1, 0, {/* preview texture here */}, { 255, 200,  60, 255 }, false, CO_STAR, SUN_MASS, SUN_RADIUS }
+        { "Sun",          1, 0, {/* preview texture here */}, { 255, 200, 60, 255 }, false, CO_STAR, SUN_MASS, SUN_RADIUS },
+        { "Stephson-218", 1, 0, {/* preview texture here */}, { 255, 10, 10, 255 }, false, CO_STAR, SUN_MASS*45, SUN_RADIUS*1850 },
+        { "TON-618", 1, 0, {/* preview texture here */}, { 0, 0, 0, 0 }, false, CO_BLACK_HOLE, SUN_MASS*40700000000, SUN_RADIUS*208000 },
     };
     Rectangle inspectorBounds = (Rectangle){ SCREEN_WIDTH-350, 0, 350, SCREEN_HEIGHT };
     Rectangle objectStoreBounds = (Rectangle){ 0, SCREEN_HEIGHT-325.0f, SCREEN_WIDTH-inspectorBounds.width, 325.0f };
@@ -593,7 +596,11 @@ int main() {
             Vector3 mouseToWorld = Vector3Add(mouseRay.position, Vector3Scale(mouseRay.direction, t));
             mouseToWorld.y = FLAT_PLANE;
 
-            if (type == CO_STAR) {
+            if (type == CO_BLACK_HOLE) {
+                Star* newborn = Star_Create(name.c_str(), mouseToWorld, BLACK, (Vector3){ 0.0f, 0.0f, 0.0f }, radius, mass, nullptr, 0, starTexture);
+                newborn->SuperMassive_Blackhole = newborn->black_hole = true;
+                stars.push_back(newborn);
+            } else if (type == CO_STAR) {
                 Star* newborn = Star_Create(name.c_str(), mouseToWorld, YELLOW, (Vector3){ 0.0f, 0.0f, 0.0f }, radius, mass, nullptr, 0, starTexture);
                 stars.push_back(newborn);
             } else if (type == CO_ROCKY_PLANET) {
@@ -643,12 +650,12 @@ int main() {
             body->subtitle = type;
 
             body->name = std::string(current_star->name);
-            body->mass = std::to_string(current_star->mass/SUN_MASS);
-            body->radius = std::to_string(current_star->radius/SUN_RADIUS);
-            body->age = std::to_string(current_star->age/G_YEAR);
+            body->mass = std::format("{}", current_star->mass/SUN_MASS);
+            body->radius = std::format("{}", current_star->radius/SUN_RADIUS);
+            body->age = std::format("{}", current_star->age/10000);
 
-            vel = current_star->velocity;
-            std::string vel_str = "{ " + std::to_string(vel.x) + ", " + std::to_string(vel.y) + ", " + std::to_string(vel.z) + " }";
+            Vector3 vel = current_star->velocity;
+            std::string vel_str = "{ " + std::format("{}", vel.x)  + ", " + std::format("{}", vel.y) + ", " + std::format("{}", vel.z) + " }";
             body->velocity = vel_str;
 
             body->basicProps = {
@@ -674,12 +681,12 @@ int main() {
             body->subtitle = type;
 
             body->name = std::string(current_star->name);
-            body->mass = std::to_string(current_star->mass/SUN_MASS);
-            body->radius = std::to_string(current_star->radius/SUN_RADIUS);
-            body->age = std::to_string(current_star->age/G_YEAR);
+            body->mass = std::format("{}", current_star->mass/SUN_MASS);
+            body->radius = std::format("{}", current_star->radius/SUN_RADIUS);
+            body->age = std::format("{}", current_star->age/10000);
 
-            vel = current_star->velocity;
-            std::string vel_str = "{ " + std::to_string(vel.x) + ", " + std::to_string(vel.y) + ", " + std::to_string(vel.z) + " }";
+            Vector3 vel = current_star->velocity;
+            std::string vel_str = "{ " + std::format("{}", vel.x)  + ", " + std::format("{}", vel.y) + ", " + std::format("{}", vel.z) + " }";
             body->velocity = vel_str;
 
             body->basicProps = {
@@ -717,9 +724,8 @@ int main() {
             if (cam_viewed_star != current_star) cam_viewed_star = current_star;
 
             cam.position = current_star->pos;
-            cam.position.x += (current_star->radius / 2) * 3.85f;
-            cam.position.z += (current_star->radius / 2) * 3.85f;
-
+            cam.position.x += current_star->radius * 1.45f;
+            cam.position.z += current_star->radius * 1.45f;
             cam.target = current_star->pos;
         } else {
             cam_viewed_star = nullptr;
@@ -997,7 +1003,7 @@ int main() {
                                 star->color.b / 255.0f,
                                 1.0f
                             };
-                            lightIntensity += 450.0f;
+                            lightIntensity += Vector3Distance(star->pos, gas->pos) * 15.0f;
                         }
                     });
 
@@ -1018,6 +1024,32 @@ int main() {
                     }
                 } else if (auto* rockyPtr = std::get_if<RockyPlanet*>(&body)) {
                     RockyPlanet* rocky = (*rockyPtr);
+                    Vector3 lightPosition = { 0.0f };
+                    Vector4 lightColor = { 0.0f };
+                    float lightIntensity = 1.0f;
+                    int lightEnabled = 1;
+                    int lightType = 1;
+
+                    chunkManager.ForEachNearbyBody(rocky->pos, renderChunks * CHUNK_SIZE, [&](SpatialBody& body) {
+                        if (auto* starPtr = std::get_if<Star*>(&body)) {
+                            Star* star = *starPtr;
+
+                            lightPosition = star->pos;
+                            lightColor += {
+                                star->color.r / 255.0f,
+                                star->color.g / 255.0f,
+                                star->color.b / 255.0f,
+                                1.0f
+                            };
+                            lightIntensity += Vector3Distance(star->pos, rocky->pos) * 15.0f;
+                        }
+                    });
+
+                    SetShaderValue(lightingShader, lightPositionLoc, &lightPosition, SHADER_UNIFORM_VEC3);
+                    SetShaderValue(lightingShader, lightColorLoc, &lightColor, SHADER_UNIFORM_VEC4);
+                    SetShaderValue(lightingShader, lightIntensityLoc, &lightIntensity, SHADER_UNIFORM_FLOAT);
+                    SetShaderValue(lightingShader, lightEnabledLoc, &lightEnabled, SHADER_UNIFORM_INT);
+                    SetShaderValue(lightingShader, lightTypeLoc, &lightType, SHADER_UNIFORM_INT);
                     if (!rocky->dead) {
                         if (rocky->texture == nullptr) {
                             if (typeid(*rocky) == typeid(RockyPlanet))
@@ -1109,7 +1141,7 @@ int main() {
                     Star* star = *starPtr;
                     if (star->dead) return;
 
-                    DrawLabel(star->full_name, star->pos, cam, camForward, LABEL_MAX_DEPTH * 8.5, star->black_hole);
+                    DrawLabel(star->full_name, star->pos, cam, camForward, LABEL_MAX_DEPTH * star->radius * 8.5, star->black_hole);
                     /*if (IsPointInCameraView(star->pos, cam)) {
                         Vector2 screenPos = GetWorldToScreen(star->pos, cam);
                         DrawCircleV(screenPos, star->size / 50.0f, star->color);
@@ -1127,13 +1159,13 @@ int main() {
                             if (!m->dead) DrawLabel(m->full_name, m->pos, cam, camForward, LABEL_MAX_DEPTH, false);
                         }
                     }
-                } else if (auto* nebPtr = std::get_if<Nebula*>(&body)) {
-                    if (!(*nebPtr)->dead) {
-                        DrawLabel((*nebPtr)->full_name, (*nebPtr)->pos, cam, camForward, LABEL_MAX_DEPTH * 7.5, false);
-                    }
                 } else if (auto* nsPtr = std::get_if<NeutronStar*>(&body)) {
                     if (!(*nsPtr)->dead) {
-                        DrawLabel((*nsPtr)->full_name, (*nsPtr)->pos, cam, camForward, LABEL_MAX_DEPTH * 7.5, false);
+                        DrawLabel((*nsPtr)->full_name, (*nsPtr)->pos, cam, camForward, LABEL_MAX_DEPTH * (*nsPtr)->radius * 7.5, false);
+                    }
+                } else if (auto* nebPtr = std::get_if<Nebula*>(&body)) {
+                    if (!(*nebPtr)->dead) {
+                        DrawLabel((*nebPtr)->full_name, (*nebPtr)->pos, cam, camForward, LABEL_MAX_DEPTH * (*nebPtr)->radius * 7.5, false);
                     }
                 } else if (auto* gasPtr = std::get_if<GasPlanet*>(&body)) {
                     if (!(*gasPtr)->dead) {

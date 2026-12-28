@@ -253,7 +253,6 @@ void UpdateStarsGravityChunked(const std::vector<Star*>& galacticCores, ChunkMan
 //  Stellar evolution
 // ----------------------------------------------------------------------------
 
-// Enters a new life phase once; returns true only on the frame it happens.
 bool EnterPhase(Star* star, int phase, float massScale) {
     if (star->mass_changed == phase) return false;
     star->phase = phase;
@@ -420,8 +419,7 @@ void MergeStars(Star* a, Star* b) {
     }
 
     if (!winner->black_hole) {
-        if (winner->radius > 150.0f) winner->radius = 150.0f;
-        else winner->radius += loser->radius / loser->mass * 1.45;
+        winner->radius += loser->radius / loser->mass * 1.45;
     }
 }
 
@@ -463,7 +461,6 @@ void MergeStars(Star* a, NeutronStar* b) {
 
         if (!a->black_hole) {
             a->radius += b->radius / b->mass * 1.45;
-            if (a->radius > 150.0f) a->radius = 150.0f;
         }
     } else {
         Star_System* from = a->system;
