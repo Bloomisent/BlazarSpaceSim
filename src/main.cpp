@@ -11,7 +11,6 @@
 #include <vector>
 #include <algorithm>
 
-#define RL_CULL_DISTANCE_FAR (1000000.0)
 #define RLIGHTS_IMPLEMENTATION
 
 #include <raylib.h>
@@ -47,6 +46,8 @@ Texture2D* planetTexture;
 
 Camera3D cam = {};
 
+float max_object_radius = 0.0f;
+
 // ----------------------------------------------------------------------------
 //  Main
 // ----------------------------------------------------------------------------
@@ -60,6 +61,8 @@ int main() {
     ClearWindowState(FLAG_WINDOW_HIDDEN | FLAG_WINDOW_MINIMIZED);
 	SetWindowPosition(100, 50);
 	SetWindowFocused();
+
+	rlSetClipPlanes(0.01, 100000000000.0);
 
 	InitAudioDevice();
     InitTweenService();
@@ -577,6 +580,7 @@ int main() {
 
         if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !CheckCollisionPointRec(mouseToPos, objectStoreBounds)) {
             const SpawnConfig& cfg = store.GetConfig();
+            if (cfg.selectedPresetIndex >= presets.size() || cfg.selectedPresetIndex < 0) continue;
             const SpawnPreset& chosen = presets[cfg.selectedPresetIndex];
 
             // TODO: store, do it soon jackass (i am, dumb fuck)
@@ -596,12 +600,9 @@ int main() {
             Vector3 mouseToWorld = Vector3Add(mouseRay.position, Vector3Scale(mouseRay.direction, t));
             mouseToWorld.y = FLAT_PLANE;
 
-            if (type == CO_BLACK_HOLE) {
-                Star* newborn = Star_Create(name.c_str(), mouseToWorld, BLACK, (Vector3){ 0.0f, 0.0f, 0.0f }, radius, mass, nullptr, 0, starTexture);
-                newborn->SuperMassive_Blackhole = newborn->black_hole = true;
-                stars.push_back(newborn);
-            } else if (type == CO_STAR) {
-                Star* newborn = Star_Create(name.c_str(), mouseToWorld, YELLOW, (Vector3){ 0.0f, 0.0f, 0.0f }, radius, mass, nullptr, 0, starTexture);
+            if (type == CO_BLACK_HOLE || type == CO_STAR) {
+                Star* newborn = Star_Create(name.c_str(), mouseToWorld, (type == CO_STAR) ? chosen.fallbackColor : BLACK, (Vector3){ 0.0f, 0.0f, 0.0f }, radius, mass, nullptr, 0, starTexture);
+                if (type == CO_BLACK_HOLE) newborn->SuperMassive_Blackhole = newborn->black_hole = true;
                 stars.push_back(newborn);
             } else if (type == CO_ROCKY_PLANET) {
                 std::variant<GasPlanet*, RockyPlanet*> newborn = RockyPlanet_Create(name.c_str(), mouseToWorld, BLUE, (Vector3){ 0.0f, 0.0f, 0.0f }, radius, mass, 0);
@@ -925,7 +926,7 @@ int main() {
             rlEnableBackfaceCulling();
             rlEnableDepthMask();
 
-            chunkManager.ForEachNearbyBody(cam.position, renderChunks * CHUNK_SIZE, [&](SpatialBody& body) {
+            chunkManager.ForEachNearbyBody(cam.position, (renderChunks * CHUNK_SIZE) + max_object_radius, [&](SpatialBody& body) {
                 if (auto* starPtr = std::get_if<Star*>(&body)) {
                     Star* star = *starPtr;
                     if (!star->dead && !star->black_hole) {
@@ -935,6 +936,9 @@ int main() {
                         }
                         unitSphere.materials[0].maps[MATERIAL_MAP_DIFFUSE].texture = *star->texture;
                         DrawModel(unitSphere, star->pos, star->radius, tint);
+                    }
+                    if (max_object_radius < star->radius) {
+                        max_object_radius = star->radius;
                     }
                     if (star->system != nullptr) {
                         for (std::variant<GasPlanet*, RockyPlanet*> p : star->system->planets) {
@@ -984,6 +988,9 @@ int main() {
                 } else if (auto* nebPtr = std::get_if<Nebula*>(&body)) {
                     Nebula* nebula = (*nebPtr);
                     if (!nebula->dead) DrawSphereEx(nebula->pos, nebula->radius, 16, 16, nebula->color);
+                    if (max_object_radius < nebula->radius) {
+                        max_object_radius = nebula->radius;
+                    }
                 } else if (auto* gasPtr = std::get_if<GasPlanet*>(&body)) {
                     GasPlanet* gas = (*gasPtr);
                     Vector3 lightPosition = { 0.0f };
@@ -1064,7 +1071,7 @@ int main() {
             });
 
             rlSetBlendMode(BLEND_ADDITIVE);
-            chunkManager.ForEachNearbyBody(cam.position, renderChunks * CHUNK_SIZE, [&](SpatialBody& body) {
+            chunkManager.ForEachNearbyBody(cam.position, (renderChunks * CHUNK_SIZE) + max_object_radius, [&](SpatialBody& body) {
                 if (auto* starPtr = std::get_if<Star*>(&body)) {
                     Star* star = *starPtr;
                     if (star->dead) return;
@@ -1081,7 +1088,7 @@ int main() {
             rlEnableDepthMask();
 
             rlSetBlendMode(BLEND_ALPHA);
-            chunkManager.ForEachNearbyBody(cam.position, renderChunks * CHUNK_SIZE, [&](SpatialBody& body) {
+            chunkManager.ForEachNearbyBody(cam.position, (renderChunks * CHUNK_SIZE) + max_object_radius, [&](SpatialBody& body) {
                 if (auto* starPtr = std::get_if<Star*>(&body)) {
                     Star* star = *starPtr;
                     if (!star->dead && star->black_hole) {
