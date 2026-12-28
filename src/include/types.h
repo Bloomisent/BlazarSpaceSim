@@ -48,12 +48,12 @@ struct Chunk {
 };
 
 typedef struct {
-    float a;      // Semi-major axis
-    float e;      // Eccentricity (0.0 to < 1.0)
-    float i;      // Inclination (radians)
-    float Omega;  // Longitude of ascending node (radians)
-    float omega;  // Argument of periapsis (radians)
-    float M0;     // Initial mean anomaly (radians)
+    float a; // Semi-major axis
+    float e; // 0.0 to < 1.0
+    float i; // radians
+    float Omega; // radians
+    float omega; // radians
+    float M0; // radians
 } OrbitElements;
 
 struct Star_System;   // forward declaration
@@ -102,7 +102,7 @@ struct Star {
     float mass;
     int phase;
     int mass_changed;
-    float age; // float so aging is framerate-independent
+    float age;
     Star_System* system;
     bool inOrbit;
     bool dead;

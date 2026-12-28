@@ -6,7 +6,7 @@ constexpr int SCREEN_WIDTH  = 1350;
 constexpr int SCREEN_HEIGHT = 1050;
 
 constexpr int GALAXY_COUNT = 5;
-constexpr int STARS_PER_GALAXY = 100;      // raise to 60+ for better tails
+constexpr int STARS_PER_GALAXY = 100;
 constexpr int NEUTRONSTARS_PER_GALAXY = 35;
 constexpr int NEBULAS_PER_GALAXY = 20;
 
@@ -53,9 +53,14 @@ constexpr float FLAT_PLANE = 0.0f;
 constexpr float SIM_SPEED_OF_LIGHT = 2000.0f;
 constexpr float GRAVITY_G = 65.0f;
 constexpr float GRAVITY_SOFTEN = 1.35f; // squared, keep that in mind
-constexpr float LABEL_MAX_DEPTH = 3000.0f;   // labels disappear outside of this range
+constexpr float LABEL_MAX_DEPTH = 950.0f;   // labels disappear outside of this range
 
 constexpr int CHUNK_LOAD_MULTIPLIER = 2;
+
+constexpr float SUN_MASS = 57.5f;
+constexpr float SUN_RADIUS = 45.0f;
+
+constexpr float G_YEAR = 10000.0f;
 
 extern float CAMERA_SPEED;
 extern float view_out;
