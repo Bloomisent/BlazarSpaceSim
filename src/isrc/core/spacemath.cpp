@@ -272,7 +272,7 @@ void EvolveStar(Star* star, Color paleYellow) {
                 Blast(star->pos, 90, 3000, blackhole);
                 star->radius = 15.0f;
                 star->black_hole = true;
-                snprintf(star->full_name, sizeof(star->full_name), "%s | BLACK HOLE", star->name);
+                snprintf(star->full_name, sizeof(star->full_name), "%s | Stellar Black Hole", star->name);
                 star->color = BLACK;
             }
         } else if (star->age >= 90000) {

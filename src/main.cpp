@@ -62,7 +62,7 @@ int main() {
 	SetWindowPosition(100, 50);
 	SetWindowFocused();
 
-	rlSetClipPlanes(0.01, 100000000000.0);
+	rlSetClipPlanes(0.01, 100000.0);
 
 	InitAudioDevice();
     InitTweenService();
@@ -295,13 +295,13 @@ int main() {
             return res;
         };
         std::variant<GasPlanet*, RockyPlanet*> planet = choose();
-        roguePlanets.push_back(planet);
         size = (*gassy) ? random_float(GAS_PLANET_BASE_RADIUS, GAS_PLANET_MAX_RADIUS) : random_float(ROCKY_PLANET_BASE_RADIUS, ROCKY_PLANET_MAX_RADIUS);
 
         std::visit([&](auto* ptr) {
             ptr->radius = size;
             ptr->pos = random_pos();
         }, planet);
+        roguePlanets[n] = planet;
     }
 
     // ------------------------------------------------------------------------
@@ -602,7 +602,10 @@ int main() {
 
             if (type == CO_BLACK_HOLE || type == CO_STAR) {
                 Star* newborn = Star_Create(name.c_str(), mouseToWorld, (type == CO_STAR) ? chosen.fallbackColor : BLACK, (Vector3){ 0.0f, 0.0f, 0.0f }, radius, mass, nullptr, 0, starTexture);
-                if (type == CO_BLACK_HOLE) newborn->SuperMassive_Blackhole = newborn->black_hole = true;
+                if (type == CO_BLACK_HOLE) {
+                    snprintf(newborn->full_name, sizeof(newborn->full_name), "%s | Supermassive Black Hole", newborn->name);
+                    newborn->SuperMassive_Blackhole = newborn->black_hole = true;
+                }
                 stars.push_back(newborn);
             } else if (type == CO_ROCKY_PLANET) {
                 std::variant<GasPlanet*, RockyPlanet*> newborn = RockyPlanet_Create(name.c_str(), mouseToWorld, BLUE, (Vector3){ 0.0f, 0.0f, 0.0f }, radius, mass, 0);
@@ -802,8 +805,18 @@ int main() {
             float schwarzschildRadius = (2.0f * GRAVITY_G * s->mass) / (SIM_SPEED_OF_LIGHT * SIM_SPEED_OF_LIGHT);
             lensRadius[lensCount] = (schwarzschildRadius / (distToCam * tanf(fovRadians * 0.5f))) * 0.5f;
             lensBehind[lensCount] = (Vector3DotProduct(camToBh, camForward) <= 0.0f) ? 1 : 0;
+
+            TraceLog(LOG_INFO, "BH mass: %.9e", s->mass);
+            TraceLog(LOG_INFO, "Schwarzschild radius: %.9e", schwarzschildRadius);
+            TraceLog(LOG_INFO, "Camera distance: %.9e", distToCam);
+            TraceLog(LOG_INFO, "FOV radians: %.9e", fovRadians);
+            TraceLog(LOG_INFO, "Projected lens radius: %.9e", lensRadius[lensCount]);
+
             lensCount++;
+
+            TraceLog(LOG_INFO, "TON-618 lens radius: %f", lensRadius[lensCount]);
         }
+        TraceLog(LOG_INFO, "Active lenses: %d", lensCount);
 
         int depthLoc = GetShaderLocation(lensingShader, "depthTexture");
         int nearLoc = GetShaderLocation(lensingShader, "nearPlane");
